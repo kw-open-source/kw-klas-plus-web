@@ -1,6 +1,6 @@
 # 공지 알림 서버(notice-api) 아키텍처
 
-광운대학교 공지를 모아 KLAS+ 앱에 푸시 알림으로 보내고 모은 공지를 API로 제공하는 서버입니다. 웹뷰 저장소 [kw-klas-plus-web](https://github.com/kw-service/kw-klas-plus-web)의 `workers/notice-api` 폴더에 있습니다. 이 문서에는 서버가 어떻게 동작하는지와 왜 그렇게 정했는지를 적습니다. 빌드·설정·배포 방법은 [README](../README.md)에, API 응답 모델은 [`openapi.yaml`](../src/main/resources/openapi.yaml)에 있습니다.
+광운대학교 공지를 모아 KLAS+ 앱에 푸시 알림으로 보내고 모은 공지를 API로 제공하는 서버입니다. 웹뷰 저장소 [kw-klas-plus-web](https://github.com/kw-service/kw-klas-plus-web)의 `servers/notice-api` 폴더에 있습니다. 이 문서에는 서버가 어떻게 동작하는지와 왜 그렇게 정했는지를 적습니다. 빌드·설정·배포 방법은 [README](../README.md)에, API 응답 모델은 [`openapi.yaml`](../src/main/resources/openapi.yaml)에 있습니다.
 
 - 기능 제안과 메인테이너 논의: [kw-klas-plus#133](https://github.com/kw-service/kw-klas-plus/issues/133)
 - 앱과의 계약(토픽, payload, 앱 동작): kw-klas-plus [ADR-018](https://github.com/kw-service/kw-klas-plus/pull/138)
@@ -363,7 +363,7 @@ SQLite 파일 하나(`/data/notice.db`)를 WAL 모드로 씁니다. 테이블이
 
 M0~M6(저장소 골격, 파서, 판정과 발송, OCI dry-run, DB와 조회 API, 수정 감지와 backfill, 웹뷰 저장소로 옮기기)는 마쳤습니다. 진행 기록은 git 이력의 `PLAN.md`에 있습니다.
 
-- M6에서는 `lmmh202/kw-klas-plus-notice`의 커밋 이력을 `git filter-repo --to-subdirectory-filter`로 `workers/notice-api` 아래 경로로 바꾼 뒤 웹뷰 저장소에 병합했습니다(2026-12-19). 폴더 위치는 메인테이너와 이야기해 정했습니다. CI는 루트의 `.github/workflows/notice-api.yml`로 옮겨 이 폴더가 바뀔 때만 돌게 했습니다.
+- M6에서는 `lmmh202/kw-klas-plus-notice`의 커밋 이력을 `git filter-repo --to-subdirectory-filter`로 `workers/notice-api` 아래 경로로 바꾼 뒤 웹뷰 저장소에 병합했습니다(2026-12-19). 폴더 위치는 메인테이너와 이야기해 정했습니다. CI는 루트의 `.github/workflows/notice-api.yml`로 옮겨 이 폴더가 바뀔 때만 돌게 했습니다. 이후 `servers/notice-api`로 이동했습니다.
 - **M7. 국내 VPS 배포와 dry-run**: 메인테이너가 기존 인프라에 맞춰 배포하고, 프록시에 `POST /v1/keywords` 요청 제한을 둡니다. 첫 배포는 새 DB로 시작해 `chemng` 인증서와 `sports` 연결을 확인합니다. 그 뒤 `DRY_RUN=true`로 2주 넘게 운영하며 아래를 봅니다. 조회 주기, 보관 기간, backfill 깊이는 이 결과로 조정합니다.
   - 오탐(옛 글을 새 글로 판정)과 누락, 작성일 가드에 걸린 글(예약 게시처럼 늦게 보이는 글이 있는지)
   - 하루 요약의 수정 발송 수(수정 알림 기본값을 다시 볼지)

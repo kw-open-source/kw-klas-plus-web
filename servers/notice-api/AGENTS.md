@@ -1,6 +1,6 @@
 # 공지 알림 서버(notice-api) 작업 규칙
 
-광운대학교 공지를 조회해 새 글을 FCM 토픽으로 보내는 서버입니다. 구조와 설계 결정은 `docs/ARCHITECTURE.md`가 기준입니다. 이 문서의 경로는 모두 이 폴더(`workers/notice-api`) 기준이고 이 폴더의 작업에만 적용합니다. CI는 저장소 루트의 `.github/workflows/notice-api.yml`에 있습니다.
+광운대학교 공지를 조회해 새 글을 FCM 토픽으로 보내는 서버입니다. 구조와 설계 결정은 `docs/ARCHITECTURE.md`가 기준입니다. 이 문서의 경로는 모두 이 폴더(`servers/notice-api`) 기준이고 이 폴더의 작업에만 적용합니다. CI는 저장소 루트의 `.github/workflows/notice-api.yml`에 있습니다.
 
 ## 작업 전
 

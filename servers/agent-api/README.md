@@ -17,7 +17,7 @@ Cloudflare Workers에서 OpenAI Responses API를 호출하고, 정규화된 SSE 
 ## 배포
 
 ```sh
-npx wrangler secret put OPENAI_API_KEY --config workers/agent-api/wrangler.jsonc
+npx wrangler secret put OPENAI_API_KEY --config servers/agent-api/wrangler.jsonc
 npm run agent:deploy
 ```
 

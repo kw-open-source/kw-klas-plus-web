@@ -3,8 +3,8 @@
 KLAS+ 앱의 인앱 WebView 화면과 웹 페이지를 제공하는 Next.js 프로젝트입니다.
 
 - 네이티브 앱(Android/iOS): [icecream0910/kw-klas-plus](https://github.com/icecream0910/kw-klas-plus)
-- KLAS AI Worker: [`workers/agent-api/README.md`](workers/agent-api/README.md)
-- 공지 알림 서버: [`workers/notice-api/README.md`](workers/notice-api/README.md) (Cloudflare Worker가 아니라 국내 VPS에 Docker로 배포하는 Kotlin 서버)
+- KLAS AI Worker: [`servers/agent-api/README.md`](servers/agent-api/README.md)
+- 공지 알림 서버: [`servers/notice-api/README.md`](servers/notice-api/README.md) (국내 VPS에 Docker로 배포하는 Kotlin 서버)
 
 ## 시작하기
 
@@ -29,7 +29,7 @@ KLAS+ 앱의 인앱 WebView 화면과 웹 페이지를 제공하는 Next.js 프�
    ```env
    NEXT_PUBLIC_AGENT_API_URL=http://localhost:8788
    ```
-   > Worker의 OpenAI secret 설정과 배포 방법은 [`workers/agent-api/README.md`](workers/agent-api/README.md)를 참고합니다.
+   > Worker의 OpenAI secret 설정과 배포 방법은 [`servers/agent-api/README.md`](servers/agent-api/README.md)를 참고합니다.
 
 4. **개발 서버 실행**
    ```bash
@@ -74,8 +74,8 @@ styles/                      # 전역 스타일과 Tailwind 진입점
 service-worker/sw.ts         # 서비스 워커 원본
 public/sw.js                 # 빌드 시 생성되는 서비스 워커
 tests/                       # Node.js 테스트
-workers/agent-api/           # KLAS AI Cloudflare Worker
-workers/notice-api/          # 공지 수집·푸시 알림·조회 API 서버 (Kotlin, Docker)
+servers/agent-api/           # KLAS AI Cloudflare Worker
+servers/notice-api/          # 공지 수집·푸시 알림·조회 API 서버 (Kotlin, Docker)
 ```
 
 ### 스타일 및 서비스 워커

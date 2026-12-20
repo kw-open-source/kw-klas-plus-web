@@ -4,12 +4,12 @@ on:
   pull_request:
     branches: [main]
     paths:
-      - 'workers/notice-api/**'
+      - 'servers/notice-api/**'
       - '.github/workflows/notice-api.yml'
   push:
     branches: [main]
     paths:
-      - 'workers/notice-api/**'
+      - 'servers/notice-api/**'
       - '.github/workflows/notice-api.yml'
 
 concurrency:
@@ -21,7 +21,7 @@ permissions:
 
 defaults:
   run:
-    working-directory: workers/notice-api
+    working-directory: servers/notice-api
 
 jobs:
   build:
@@ -50,4 +50,4 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: notice-api-test-reports
-          path: workers/notice-api/build/reports/tests/
+          path: servers/notice-api/build/reports/tests/
