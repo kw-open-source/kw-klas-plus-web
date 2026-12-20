@@ -8,15 +8,8 @@ type NativeMinimumVersions = Partial<Record<NativeApp['platform'], number>>;
 // TODO: 환경변수로 관리
 const NATIVE_FEATURE_MIN_VERSIONS = {
     klasApi: { android: 34, ios: 2 },
-    header: { android: 21, ios: 1 },
-    agent: { android: 23, ios: 1 },
-    search: { android: 33, ios: 1 },
-    bottomNav: { android: 24, ios: 1 },
-    nativeBottomNav: { android: 33, ios: 1 },
     floatingBack: { ios: 9 },
     systemTabBar: { ios: 3 },
-    appLock: { android: 32, ios: 1 },
-    idCardQR: { android: 31, ios: 1 },
 };
 
 export const getNativeAppFromUserAgent = (userAgent = typeof window === "undefined" ? "" : navigator.userAgent): NativeApp | null => {

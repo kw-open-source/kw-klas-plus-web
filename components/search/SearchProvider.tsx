@@ -3,7 +3,6 @@ import type { BoardSearchKind, SearchPage, SearchResult, SearchSnapshot, SearchS
 import type { RemoteStatus, SearchSourceStatus } from './SearchOverlay';
 import { HOME_TABS_BY_PATH } from '../../lib/core/homeTabs';
 import { nativeSearchBatch } from '../../lib/klas/search';
-import { isNativeFeatureCompatible } from '../../lib/core/nativeApp';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/router';
 import dynamic from 'next/dynamic';
@@ -11,7 +10,6 @@ import KlasNativeBridge from '../../lib/core/klasNativeBridge';
 import { SearchCache } from '../../lib/search/cache';
 import { localSearch, parseQuery } from '../../lib/search/queryParser';
 import { SearchCoordinator } from '../../lib/search/coordinator';
-import { getSearchSession, setSearchSession } from '../../lib/search/session';
 import { createAgentContext, agentSearchContext } from '../../lib/search/agentContext';
 import { menuItems } from '../../lib/profile/menuItems';
 const SearchOverlay = dynamic(() => import('./SearchOverlay'), { ssr: false });
@@ -55,7 +53,7 @@ export default function SearchProvider({ children }: { children: ReactNode }) {
     }, []);
     useEffect(() => {
         const store = new SearchCache(); cache.current = store;
-        const runner = new SearchCoordinator({ nativeBatch: isNativeFeatureCompatible('klasApi') ? nativeSearchBatch : null });
+        const runner = new SearchCoordinator({ nativeBatch: nativeSearchBatch });
         coordinator.current = runner;
         const receive = async (json: SearchSnapshot | string) => {
             let data: SearchSnapshot;
@@ -86,13 +84,12 @@ export default function SearchProvider({ children }: { children: ReactNode }) {
             ++receiveVersion.current;
             setSnapshot(null); setItems([]); setQuery(''); setCommitted(''); close(); void store.clear();
             runner.clear(); setRemote([]); setRemoteStatus('idle'); submitted.current = null;
-            setSearchSession(''); setSources({}); boardPages.current = {};
+            setSources({}); boardPages.current = {};
         };
         window.addEventListener('klas-search-reset', invalidate);
         const request = () => {
             if (!homePaths.has(window.location.pathname)) return;
-            if (typeof window.receiveToken !== 'function') window.receiveToken = setSearchSession;
-            try { Promise.resolve(KlasNativeBridge.requestSearchData()).catch(() => {}); } catch { /* 구 앱은 메뉴 검색만 제공한다. */ }
+            try { Promise.resolve(KlasNativeBridge.requestSearchData()).catch(() => {}); } catch {}
         };
         request();
         window.addEventListener('pageshow', request);
@@ -109,7 +106,7 @@ export default function SearchProvider({ children }: { children: ReactNode }) {
     }, [router.events, close]);
     useEffect(() => {
         if (!homePaths.has(router.pathname)) return;
-        try { Promise.resolve(KlasNativeBridge.setSearchOverlayOpen(open)).catch(() => {}); } catch { /* 구 앱에는 신규 메서드가 없다. */ }
+        try { Promise.resolve(KlasNativeBridge.setSearchOverlayOpen(open)).catch(() => {}); } catch {}
         return () => { if (open) { try { Promise.resolve(KlasNativeBridge.setSearchOverlayOpen(false)).catch(() => {}); } catch {} } };
     }, [open, router.pathname]);
     useEffect(() => {
@@ -158,7 +155,7 @@ export default function SearchProvider({ children }: { children: ReactNode }) {
             setSources(previous => ({ ...previous, [source.id]: { label, kind: source.kind, status: 'loading' } }));
         }
         if (!onlySource) jobs.push({ id: 'school', kind: 'school', page: page.current });
-        await runner.batch({ scope: scope.current, term: snapshot?.term || '', token: getSearchSession(), keyword: parsed.keyword, sources: jobs, onResult: response => {
+        await runner.batch({ scope: scope.current, term: snapshot?.term || '', keyword: parsed.keyword, sources: jobs, onResult: response => {
             if (version !== runner.generation || currentEpoch !== epoch.current) return;
             if (response.status === 'success') mergeResponse(response);
             if (response.id === 'school') {
@@ -177,7 +174,7 @@ export default function SearchProvider({ children }: { children: ReactNode }) {
         setQuery(''); setCommitted(''); setRemote([]); setRemoteStatus('idle'); setMore(false); setError('');
         submitted.current = null; page.current = 0; boardPages.current = {}; setSources({});
         trigger.current = event.currentTarget; setItems(cache.current?.all() || []); setOpen(true);
-        try { Promise.resolve(KlasNativeBridge.requestSearchData()).catch(() => {}); } catch { /* 구 앱은 메뉴 검색만 제공한다. */ }
+        try { Promise.resolve(KlasNativeBridge.requestSearchData()).catch(() => {}); } catch {}
     };
     const select = async (item: SearchResult) => {
         setError('');

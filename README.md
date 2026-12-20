@@ -4,7 +4,7 @@ KLAS+ 앱의 인앱 WebView 화면과 웹 페이지를 제공하는 Next.js 프�
 
 - 네이티브 앱(Android/iOS): [icecream0910/kw-klas-plus](https://github.com/icecream0910/kw-klas-plus)
 - KLAS AI Worker: [`servers/agent-api/README.md`](servers/agent-api/README.md)
-- 공지 알림 서버: [`servers/notice-api/README.md`](servers/notice-api/README.md) (국내 VPS에 Docker로 배포하는 Kotlin 서버)
+- 공지 알림 서버: [`servers/notice-api/README.md`](servers/notice-api/README.md)
 
 ## 시작하기
 
@@ -12,7 +12,7 @@ KLAS+ 앱의 인앱 WebView 화면과 웹 페이지를 제공하는 Next.js 프�
 
 1. **저장소 클론**
    ```bash
-   git clone https://github.com/IceCream0910/kw-klas-plus-webview.git
+   git clone https://github.com/kw-open-source/kw-klas-plus-web.git
    cd kw-klas-plus-webview
    ```
 
@@ -59,6 +59,12 @@ npm run typecheck
 npm run agent:typecheck
 node --test tests/*test*
 ```
+
+## Cloudflare Workers 배포
+
+Workers Builds의 **Deploy command**를 `npm run deploy`로 설정하고 **Build command**는 비워둡니다. 배포 스크립트가 서비스 워커와 Next.js를 빌드하고, OpenNext로 `.open-next` 산출물을 생성한 뒤 배포합니다.
+
+빌드와 배포를 별도로 설정하려면 **Build command**에 `npm run build:cloudflare`, **Deploy command**에 `npx opennextjs-cloudflare deploy --keep-vars`를 사용합니다. `npm run build`는 Next.js 산출물만 생성합니다.
 
 ## 프로젝트 구조
 

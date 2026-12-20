@@ -1,6 +1,6 @@
 import type { ToolArguments } from './agentTypes';
 import type { AcademicProfile } from './profile/types';
-import { hasKlasSession, isNativeFeatureCompatible } from './core/nativeApp';
+import { hasKlasSession } from './core/nativeApp';
 import { KLAS, KLAS_PAGE } from './core/klas';
 import { menuItems } from './profile/menuItems';
 
@@ -223,7 +223,7 @@ async function readOfficialPages(urls: unknown) {
         return url.toString();
     });
     return Promise.all(allowed.map(async (url) => {
-        if (new URL(url).hostname === 'klas.kw.ac.kr' && isNativeFeatureCompatible('klasApi')) {
+        if (new URL(url).hostname === 'klas.kw.ac.kr') {
             const html = await KLAS_PAGE(url);
             const { officialPageMarkdown } = await import('./klas/pageContent');
             return { url, markdown: officialPageMarkdown(html, url) };

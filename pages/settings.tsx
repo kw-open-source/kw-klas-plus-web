@@ -1,7 +1,5 @@
 import styles from '../components/settings/SettingsPage.module.css';
-import { useState, useEffect } from 'react';
 import { useSettings } from '../lib/useSettings';
-import { isNativeFeatureCompatible } from '../lib/core/nativeApp';
 import ThemeSelector from '../components/settings/ThemeSelector';
 import SettingsDeadlineNotificationSection from '../components/settings/SettingsDeadlineNotificationSection';
 import SettingsMenuSection from '../components/settings/SettingsMenuSection';
@@ -22,12 +20,6 @@ export default function Settings() {
     setIsOpenSettingsModal,
   } = useSettings();
 
-  const [isAppLockCompatible, setIsAppLockCompatible] = useState(false);
-
-  useEffect(() => {
-    setIsAppLockCompatible(isNativeFeatureCompatible("appLock"));
-  }, []);
-
   return (
     <main className="settings-page">
       <h3 className={styles.heading}>테마</h3>
@@ -46,15 +38,11 @@ export default function Settings() {
       <hr className={styles.separator} />
       <Spacer y={20} />
 
-      {isAppLockCompatible && (
-        <>
-          <h3 className={styles.heading}>앱 잠금</h3>
-          <SettingsAppLockSection />
-          <Spacer y={20} />
-          <hr className={styles.separator} />
-          <Spacer y={20} />
-        </>
-      )}
+      <h3 className={styles.heading}>앱 잠금</h3>
+      <SettingsAppLockSection />
+      <Spacer y={20} />
+      <hr className={styles.separator} />
+      <Spacer y={20} />
 
       <h3 className={styles.heading}>링크</h3>
 

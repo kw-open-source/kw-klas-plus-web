@@ -74,19 +74,6 @@
   pointer-events: none;
 }
 
-.ai-chatbot-icon {
-  display: block;
-  width: 24px;
-  height: 24px;
-  filter: none;
-}
-
-@media (prefers-color-scheme: dark) {
-  .ai-chatbot-icon {
-    filter: invert(1);
-  }
-}
-
 .app-header-action-icon {
     font-size: 20px;
     color: var(--text-color);

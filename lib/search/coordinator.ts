@@ -1,4 +1,4 @@
-import type { BoardSearchKind, NativeSearchBatch, SchoolSearchResponse, SearchBatchEvent, SearchBatchRequest, SearchBoardResponse, SearchCourse, SearchOutcome, SearchPage, SearchResult, SearchSource } from './types';
+import type { BoardSearchKind, NativeSearchBatch, SchoolSearchResponse, SearchBatchRequest, SearchBoardResponse, SearchCourse, SearchOutcome, SearchPage, SearchResult, SearchSource } from './types';
 
 export const BOARD_PATHS = { notice: 'd052b8f845784c639f036b102fdc3023', material: '6972896bfe72408eb72926780e85d041' };
 export function boardItems(data: SearchBoardResponse, course: SearchCourse, kind: BoardSearchKind, term: string, now = Date.now()): SearchResult[] {
@@ -20,28 +20,9 @@ export function schoolItems(data: SchoolSearchResponse, term: string, now = Date
         sourceRef: { url: row.link! }, fetchedAt: now,
     }));
 }
-export async function requestJson<T = unknown>(url: string, options: RequestInit, signal: AbortSignal, fetcher = fetch, timeoutMs = 8000): Promise<T | undefined> {
-    for (let attempt = 0; attempt < 2; attempt++) {
-        const controller = new AbortController();
-        const abort = () => controller.abort();
-        if (signal.aborted) throw new DOMException('Cancelled', 'AbortError');
-        signal.addEventListener('abort', abort, { once: true });
-        const timeout = setTimeout(abort, timeoutMs);
-        try {
-            const response = await fetcher(url, { ...options, signal: controller.signal, cache: 'no-store' });
-            if (!response.ok) throw new SearchRequestError(response.status);
-            const data = await response.json();
-            if (signal.aborted) throw new DOMException('Cancelled', 'AbortError');
-            return data;
-        } catch (error) {
-            if (signal.aborted || attempt === 1 || (error.status && error.status < 500 && error.status !== 408)) throw error;
-        } finally { clearTimeout(timeout); signal.removeEventListener('abort', abort); }
-    }
-}
 interface SearchParameters {
     scope: string;
     term: string;
-    token?: string;
     keyword: string;
 }
 
@@ -60,26 +41,24 @@ interface PendingSource {
 }
 
 interface SearchCoordinatorOptions {
-    fetcher?: typeof fetch;
     now?: () => number;
-    nativeBatch?: NativeSearchBatch | null;
+    nativeBatch: NativeSearchBatch;
 }
 
 export class SearchCoordinator {
-    private readonly fetcher: typeof fetch;
     private readonly now: () => number;
-    private readonly nativeBatch: NativeSearchBatch | null;
+    private readonly nativeBatch: NativeSearchBatch;
     private readonly cache = new Map<string, { at: number; value: SearchPage }>();
     private readonly pending = new Map<string, Promise<SearchPage>>();
     private controller = new AbortController();
     generation = 0;
 
-    constructor({ fetcher = (...args: Parameters<typeof fetch>) => globalThis.fetch(...args), now = Date.now, nativeBatch = null }: SearchCoordinatorOptions = {}) {
-        this.fetcher = fetcher; this.now = now; this.nativeBatch = nativeBatch;
+    constructor({ now = Date.now, nativeBatch }: SearchCoordinatorOptions) {
+        this.now = now; this.nativeBatch = nativeBatch;
     }
     cancel() { this.controller.abort(); this.controller = new AbortController(); ++this.generation; this.pending.clear(); }
     clear() { this.cancel(); this.cache.clear(); }
-    async batch({ scope, term, token, keyword, sources, onResult }: SearchBatchOptions) {
+    async batch({ scope, term, keyword, sources, onResult }: SearchBatchOptions) {
         const signal = this.controller.signal;
         const fresh = new Map<string, PendingSource>();
         const subscriptions = sources.map(source => {
@@ -103,8 +82,8 @@ export class SearchCoordinator {
         });
         if (fresh.size) {
             const body: SearchBatchRequest = { term, keyword, sources: [...fresh.values()].map(entry => entry.source) };
-            if (body.sources.some(source => source.kind !== 'school')) body.token = token;
-            void this.readBatch(body, signal, event => {
+            void this.nativeBatch(body, signal, event => {
+                if (signal.aborted) return;
                 const entry = fresh.get(event.id);
                 if (!entry || entry.settled) throw new SearchRequestError(502);
                 entry.settled = true;
@@ -125,64 +104,20 @@ export class SearchCoordinator {
         }
         await Promise.allSettled(subscriptions);
     }
-    async readBatch(body: SearchBatchRequest, signal: AbortSignal, onResult: (event: SearchBatchEvent) => void) {
-        if (this.nativeBatch) return this.nativeBatch(body, signal, onResult);
-        const controller = new AbortController();
-        const abort = () => controller.abort();
-        signal.addEventListener('abort', abort, { once: true });
-        let timeout: ReturnType<typeof setTimeout> | undefined;
-        let reader: ReadableStreamDefaultReader<Uint8Array> | undefined;
-        const keepAlive = () => { clearTimeout(timeout); timeout = setTimeout(abort, 30000); };
-        try {
-            if (signal.aborted) throw new DOMException('Cancelled', 'AbortError');
-            keepAlive();
-            const response = await this.fetcher('/api/search', { method: 'POST', cache: 'no-store', signal: controller.signal,
-                headers: { 'Content-Type': 'application/json', Accept: 'application/x-ndjson' }, body: JSON.stringify(body) });
-            if (!response.ok) throw new SearchRequestError(response.status);
-            if (!response.body || !response.headers.get('content-type')?.includes('application/x-ndjson')) throw new SearchRequestError(502);
-            reader = response.body.getReader();
-            const decoder = new TextDecoder();
-            let buffer = '', completed = false;
-            const line = (text: string) => {
-                if (!text.trim()) return;
-                const event = JSON.parse(text);
-                if (event.type === 'result') onResult(event);
-                else if (event.type === 'done') completed = true;
-                else if (event.type !== 'ready') throw new SearchRequestError(502);
-            };
-            while (true) {
-                const chunk = await reader.read();
-                if (signal.aborted) throw new DOMException('Cancelled', 'AbortError');
-                if (chunk.done) break;
-                keepAlive(); buffer += decoder.decode(chunk.value, { stream: true });
-                if (buffer.length > 2 * 1024 * 1024) throw new SearchRequestError(502);
-                let newline;
-                while ((newline = buffer.indexOf('\n')) !== -1) { line(buffer.slice(0, newline)); buffer = buffer.slice(newline + 1); }
-            }
-            buffer += decoder.decode(); line(buffer);
-            if (!completed) throw new SearchRequestError(502);
-        } catch (error) {
-            if (!signal.aborted && error.name === 'AbortError') throw new SearchRequestError(504);
-            throw error;
-        } finally {
-            clearTimeout(timeout); signal.removeEventListener('abort', abort);
-            await reader?.cancel().catch(() => {});
-        }
-    }
-    async sourceRequest({ scope, term, token, keyword, source }: SearchParameters & { source: SearchSource }) {
+    async sourceRequest({ scope, term, keyword, source }: SearchParameters & { source: SearchSource }) {
         const response: { result?: SearchOutcome } = {};
         const signal = this.controller.signal;
-        await this.batch({ scope, term, token, keyword, sources: [source], onResult: result => { response.result = result; } });
+        await this.batch({ scope, term, keyword, sources: [source], onResult: result => { response.result = result; } });
         if (signal.aborted) throw new DOMException('Cancelled', 'AbortError');
         const { result } = response;
         if (!result || result.status !== 'success') throw new SearchRequestError(result?.errorStatus || 502);
         return { items: result.items, more: result.more };
     }
-    board({ scope, term, token, course, kind, keyword, page = 0 }: SearchParameters & { course: SearchCourse; kind: BoardSearchKind; page?: number }) {
-        return this.sourceRequest({ scope, term, token, keyword,
+    board({ scope, term, course, kind, keyword, page = 0 }: SearchParameters & { course: SearchCourse; kind: BoardSearchKind; page?: number }) {
+        return this.sourceRequest({ scope, term, keyword,
             source: { id: `${course.courseId}/${kind}`, kind, courseId: course.courseId, courseName: course.courseName, page } });
     }
-    school({ scope, term, keyword, page = 0 }: Omit<SearchParameters, 'token'> & { page?: number }) {
+    school({ scope, term, keyword, page = 0 }: SearchParameters & { page?: number }) {
         return this.sourceRequest({ scope, term, keyword, source: { id: 'school', kind: 'school', page } });
     }
 }

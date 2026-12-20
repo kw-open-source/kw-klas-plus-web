@@ -152,17 +152,13 @@ function apiResponse() {
     json(data) { this.data = data; return this; }, end() { return this; } };
 }
 
-test('both public API handlers reject alternate SSRF representations before fetching', async t => {
-  const proxy = source('pages/api/proxy.ts').default;
+test('public page conversion rejects alternate SSRF representations before fetching', async t => {
   const crawler = source('pages/api/crawler/turndown.ts').default;
   let calls = 0;
   t.mock.method(globalThis, 'fetch', async () => { calls++; throw new Error('must not fetch'); });
   for (const url of ['http://klas.kw.ac.kr/std/test.do', 'https://127.0.0.1/', 'https://[::1]/',
     'https://2130706433/', 'https://www.kw.ac.kr.attacker.test/', 'https://klas.kw.ac.kr@attacker.test/',
     'https://name:password@klas.kw.ac.kr/', 'https://klas.kw.ac.kr:8443/', 'file:///etc/passwd']) {
-    const first = apiResponse();
-    await proxy({ method: 'POST', body: { url } }, first);
-    assert.equal(first.statusCode, 400, url);
     const second = apiResponse();
     await crawler({ method: 'GET', query: { url } }, second);
     assert.equal(second.statusCode, 400, url);
@@ -170,8 +166,7 @@ test('both public API handlers reject alternate SSRF representations before fetc
   assert.equal(calls, 0);
 });
 
-test('university POST and page conversion remain usable; redirects are never followed', async t => {
-  const proxy = source('pages/api/proxy.ts').default;
+test('public page conversion works and refuses redirects', async t => {
   const crawler = source('pages/api/crawler/turndown.ts').default;
   const calls = [];
   t.mock.method(globalThis, 'fetch', async (url, options) => {
@@ -180,27 +175,16 @@ test('university POST and page conversion remain usable; redirects are never fol
     if (url.includes('www.kw.ac.kr')) return new Response('<main><h2>공지</h2><a href="/next">다음</a><img src="/photo.png"></main>');
     return Response.json({ grades: [4.5] });
   });
-  const result = apiResponse();
-  await proxy({ method: 'POST', body: { url: 'https://klas.kw.ac.kr/std/cps/inqire/AtnlcScreHakjukInfo.do', headers: { Cookie: 'SESSION=test;', Accept: 'application/json' }, body: { selectSubj: 'test' } } }, result);
-  assert.deepEqual(result.data, { grades: [4.5] });
-  assert.equal(calls[0].options.headers.cookie, 'SESSION=test;');
-  assert.equal(calls[0].options.body, '{"selectSubj":"test"}');
   const page = apiResponse();
   await crawler({ method: 'GET', query: { url: 'https://www.kw.ac.kr/notice' } }, page);
   assert.equal(page.statusCode, 200);
   assert.match(page.data.markdown, /https:\/\/www.kw.ac.kr\/next/);
   assert.match(page.data.markdown, /https:\/\/www.kw.ac.kr\/photo.png/);
-  for (const [handler, req] of [[proxy, { method: 'POST', body: { url: 'https://klas.kw.ac.kr/std/cps/inqire/StandStdList.do' } }],
-    [crawler, { method: 'GET', query: { url: 'https://www.kw.ac.kr/redirect' } }]]) {
-    const redirect = apiResponse();
-    await handler(req, redirect);
-    assert.equal(redirect.statusCode, 500);
-  }
+  const redirect = apiResponse();
+  await crawler({ method: 'GET', query: { url: 'https://www.kw.ac.kr/redirect' } }, redirect);
+  assert.equal(redirect.statusCode, 500);
   assert.ok(calls.every(call => call.options.redirect === 'manual'));
   assert.ok(calls.every(call => new URL(call.url).protocol === 'https:'));
-  const rejected = apiResponse();
-  await proxy({ method: 'POST', body: { url: 'https://klas.kw.ac.kr/', headers: { Authorization: 'Bearer extra' } } }, rejected);
-  assert.equal(rejected.statusCode, 400);
 });
 
 test('board sanitizer removes active/malformed HTML and retains formatted/image-only content', () => {

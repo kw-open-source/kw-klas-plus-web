@@ -37,7 +37,7 @@ if (typeof window !== 'undefined') installFloatingBack(window);
 
 const getShellClassName = (pathname: string) => {
   if (pathname.startsWith('/modal/')) return 'app-shell app-shell--modal';
-  if (['/', '/download', '/changelog'].includes(pathname)) return 'app-shell app-shell--flush';
+  if (['/', '/download', '/security', '/changelog'].includes(pathname)) return 'app-shell app-shell--flush';
   if (pathname === '/agent') return 'app-shell app-shell--legacy-edge app-shell--agent';
   if (pathname === '/onboarding') return 'app-shell app-shell--legacy-edge';
   if (READING_ROUTES.has(pathname)) return 'app-shell app-shell--reading';
@@ -107,7 +107,7 @@ function MyApp({ Component, pageProps }: AppProps) {
 
       const path = url.split(/[?#]/, 1)[0];
       const tab = HOME_TABS_BY_PATH.get(path);
-      if (tab && isNativeFeatureCompatible('nativeBottomNav') && KlasNativeBridge.isAvailable('changeTab')) {
+      if (tab && isNativeFeatureCompatible('klasApi') && KlasNativeBridge.isAvailable('changeTab')) {
         try {
           Promise.resolve(KlasNativeBridge.changeTab(tab)).catch((error) => {
             console.error('Failed to sync the native tab:', error);
@@ -137,7 +137,7 @@ function MyApp({ Component, pageProps }: AppProps) {
       </Head>
       <NativeAccessGate onNativeReady={handleNativeReady}><SearchProvider><div className={`${getShellClassName(router.pathname)}${homeTab ? ' app-shell--with-bottom-nav' : ''}`}>
         {homeTab ? (
-          <HomeTabTransition pathname={router.pathname} paths={HOME_TAB_ROUTES} currentTab={homeTab}>
+          <HomeTabTransition pathname={router.pathname} paths={HOME_TAB_ROUTES}>
             <Component {...pageProps} />
           </HomeTabTransition>
         ) : <Component {...pageProps} />}

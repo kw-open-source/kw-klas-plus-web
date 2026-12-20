@@ -1,7 +1,6 @@
 import type { CalendarEvent, CalendarEventInput, CalendarSlot, KlasCalendarEvent } from './types';
 import { hasKlasSession } from '../core/nativeApp';
 import KlasNativeBridge from '../core/klasNativeBridge';
-import { setSearchSession } from '../search/session';
 import { useState, useEffect } from 'react';
 import moment from 'moment';
 import { KLAS } from '../core/klas';
@@ -33,7 +32,6 @@ export function useCalendar() {
     useEffect(() => {
         window.receiveToken = function (receivedToken) {
             if (!hasKlasSession(receivedToken)) return;
-            setSearchSession(receivedToken);
             if (receivedToken) setToken(receivedToken);
         };
 

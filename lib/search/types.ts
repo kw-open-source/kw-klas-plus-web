@@ -42,7 +42,6 @@ export interface SearchBatchRequest {
     term: string;
     keyword: string;
     sources: SearchSource[];
-    token?: string;
 }
 
 export type SearchOutcome =

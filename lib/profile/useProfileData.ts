@@ -2,7 +2,6 @@ import type { AcademicProfile, ProfileData, StudentInfo } from './types';
 import type { MenuItem } from './menuItems';
 import type { SynthesisGPA } from '../grade/calculateGPA';
 import { hasKlasSession } from '../core/nativeApp';
-import { setSearchSession } from '../search/session';
 import KlasNativeBridge from '../core/klasNativeBridge';
 import { useState, useEffect } from "react";
 import { KLAS } from "../core/klas";
@@ -17,7 +16,6 @@ export const useProfileData = () => {
     useEffect(() => {
         window.receiveToken = function (receivedToken) {
             if (!hasKlasSession(receivedToken)) return;
-            setSearchSession(receivedToken);
             if (receivedToken) setToken(receivedToken);
         };
 

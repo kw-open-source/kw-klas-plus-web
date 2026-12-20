@@ -7,7 +7,7 @@ import styles from './SettingsInfoSection.module.css';
 
 interface Contributor { id: number; login: string }
 
-const repositoryUrl = 'https://github.com/IceCream0910/kw-klas-plus';
+const repositoryUrl = 'https://github.com/kw-open-source/kw-klas-plus';
 
 const openGitHubLink = (event: MouseEvent<HTMLAnchorElement>) => {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey ||
@@ -53,7 +53,7 @@ const SettingsInfoSection = ({ appVersion = 'n/a' }: { appVersion?: string | nul
 
         const loadContributors = async () => {
             const response = await fetch(
-                'https://api.github.com/repos/IceCream0910/kw-klas-plus/contributors?per_page=5',
+                'https://api.github.com/repos/kw-open-source/kw-klas-plus/contributors?per_page=5',
                 { signal: controller.signal, headers: { Accept: 'application/vnd.github+json' } }
             );
             if (!response.ok) throw new Error('Contributors request failed');

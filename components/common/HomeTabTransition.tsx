@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react';
-import type { HomeTab } from '../../lib/core/homeTabs';
 import { Ssgoi, spring } from '@ssgoi/react';
 import { slide } from '@ssgoi/react/view-transitions';
 import { useMemo, useState, useSyncExternalStore } from 'react';
@@ -27,11 +26,10 @@ function shouldReduceMotion() {
 interface HomeTabTransitionProps {
     pathname: string;
     paths: string[];
-    currentTab: HomeTab;
     children: ReactNode;
 }
 
-export default function HomeTabTransition({ pathname, paths, currentTab, children }: HomeTabTransitionProps) {
+export default function HomeTabTransition({ pathname, paths, children }: HomeTabTransitionProps) {
     const [calendarHost, setCalendarHost] = useState<HTMLDivElement | null>(null);
     const [titleHost, setTitleHost] = useState<HTMLDivElement | null>(null);
     const header = useMemo(() => ({ calendarHost, titleHost }), [calendarHost, titleHost]);
@@ -54,7 +52,7 @@ export default function HomeTabTransition({ pathname, paths, currentTab, childre
             </HomeTabHeaderContext.Provider>
             <HeaderBar titleRef={setTitleHost} inactive={pathname === CALENDAR_PATH} />
             <div ref={setCalendarHost} className="home-tab-header" />
-            <BottomNav currentTab={currentTab} />
+            <BottomNav />
         </div>
     );
 }

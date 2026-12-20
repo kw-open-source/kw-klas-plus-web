@@ -28,9 +28,8 @@ const AgentComposer = load('components/agent/AgentComposer.tsx', {
 const promptPool = load('lib/agentConfig.ts').STARTER_PROMPTS;
 function loadExperience(stream) {
     return load('components/agent/AgentExperience.tsx', {
-        '../../lib/core/nativeApp': { hasKlasSession: () => false, isNativeFeatureCompatible: () => false },
         '../../lib/core/klasNativeBridge': {}, '../../lib/search/agentContext': { agentSearchContext: value => value },
-        '../../lib/search/session': { getSearchSession: () => '' }, 'next/head': () => null,
+        'next/head': () => null,
         'framer-motion': { AnimatePresence: passthrough, motion }, '@reacticons/ionicons': () => null,
         'react-markdown': passthrough, 'remark-gfm': () => {}, 'thinking-orbs': { ThinkingOrb: () => null },
         './AgentComposer': AgentComposer, './SearchContextCard': () => null, '../common/BottomSheet': () => null,

@@ -3,11 +3,9 @@ import type { Variants } from 'framer-motion';
 import type { List, Root, RootContent } from 'mdast';
 import type { AgentContext, AgentSearchContext } from '../../lib/search/agentContext';
 import type { AgentAttachment, AgentEvents, AgentMessageRequest, AgentRequest, AgentStatus, AgentToolRequest, AgentToolStep, AttachmentLabel, ConversationMessage, ConversationSummary, ToolArguments, ToolStepState } from '../../lib/agentTypes';
-import { isNativeFeatureCompatible, hasKlasSession } from '../../lib/core/nativeApp';
 import Head from 'next/head';
 import KlasNativeBridge from '../../lib/core/klasNativeBridge';
 import { agentSearchContext } from '../../lib/search/agentContext';
-import { getSearchSession } from '../../lib/search/session';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import IonIcon from '@reacticons/ionicons';
@@ -71,7 +69,6 @@ export default function AgentExperience({ embedded = false, active = true, initi
     const [conversationMutationError, setConversationMutationError] = useState('');
     const userId = useRef<string | undefined>(undefined);
     const conversationId = useRef<string | undefined>(undefined);
-    const sessionToken = useRef('');
     const abortController = useRef<AbortController | undefined>(undefined);
     const restoreController = useRef<AbortController | undefined>(undefined);
     const lastSubmittedTurn = useRef<AgentMessageRequest | undefined>(undefined);
@@ -136,19 +133,13 @@ export default function AgentExperience({ embedded = false, active = true, initi
         setStatus('idle');
     }, []);
 
-    const loadStudentName = useCallback(async (token: string | null) => {
-        if (!hasKlasSession(token)) {
-            setStudentName('');
-            setStudentNameStatus('waiting');
-            return;
-        }
-        const profileKey = isNativeFeatureCompatible('klasApi') ? 'native' : token!;
-        if (profileToken.current === profileKey) return;
-        profileToken.current = profileKey;
+    const loadStudentName = useCallback(async () => {
+        if (profileToken.current) return;
+        profileToken.current = 'native';
         const requestId = ++profileRequestId.current;
         setStudentNameStatus('loading');
         try {
-            const profile = await fetchAcademicProfile(token!) as { kname?: unknown } | null;
+            const profile = await fetchAcademicProfile('') as { kname?: unknown } | null;
             if (requestId !== profileRequestId.current) return;
             const name = typeof profile?.kname === 'string' ? profile.kname.trim() : '';
             setStudentName(name);
@@ -165,15 +156,10 @@ export default function AgentExperience({ embedded = false, active = true, initi
     useEffect(() => {
         if (!active) return;
         const previousReceiveToken = window.receiveToken;
-        sessionToken.current = isNativeFeatureCompatible('klasApi') ? '' : getSearchSession() || localStorage.getItem('klasSessionToken') || '';
-        if (isNativeFeatureCompatible('klasApi')) localStorage.removeItem('klasSessionToken');
-        loadStudentName(sessionToken.current);
+        loadStudentName();
         const receiveToken = (receivedToken: string | null) => {
-            if (!hasKlasSession(receivedToken)) return;
             if (embedded) previousReceiveToken?.(receivedToken);
-            sessionToken.current = isNativeFeatureCompatible('klasApi') ? '' : receivedToken!;
-            if (!isNativeFeatureCompatible('klasApi')) localStorage.setItem('klasSessionToken', receivedToken!);
-            loadStudentName(receivedToken);
+            loadStudentName();
         };
         window.receiveToken = receiveToken;
         return () => {
@@ -182,7 +168,6 @@ export default function AgentExperience({ embedded = false, active = true, initi
     }, [loadStudentName, active, embedded]);
 
     useEffect(() => () => {
-            sessionToken.current = '';
             profileRequestId.current += 1;
             approvalResolver.current?.(null);
             abortController.current?.abort();
@@ -365,7 +350,7 @@ export default function AgentExperience({ embedded = false, active = true, initi
                     setStatus('tool');
                     updateStep(updateAssistant, assistantMessageId, stepId, 'running');
                     try {
-                        output = { ok: true, data: await executeClientTool(pendingTool.name, toolArguments, sessionToken.current) };
+                        output = { ok: true, data: await executeClientTool(pendingTool.name, toolArguments, '') };
                         signal.throwIfAborted();
                         updateStep(updateAssistant, assistantMessageId, stepId, 'completed');
                     } catch (error) {
