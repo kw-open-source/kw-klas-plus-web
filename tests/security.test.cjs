@@ -29,8 +29,8 @@ function source(relative, overrides = {}, cache = new Map()) {
   return module.exports;
 }
 
-const { AgentConversation } = source('workers/agent-api/src/conversation.ts');
-const worker = source('workers/agent-api/src/index.ts').default;
+const { AgentConversation } = source('servers/agent-api/src/conversation.ts');
+const worker = source('servers/agent-api/src/index.ts').default;
 
 function memoryState() {
   const values = new Map();

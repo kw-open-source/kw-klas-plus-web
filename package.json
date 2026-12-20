@@ -3,7 +3,7 @@
   "version": "26.03.02",
   "private": true,
   "workspaces": [
-    "workers/*"
+    "servers/agent-api"
   ],
   "scripts": {
     "dev": "next dev",
