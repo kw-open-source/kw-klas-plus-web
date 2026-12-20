@@ -110,4 +110,18 @@ class TypeBParserTest {
             }
         }
     }
+
+    @Test
+    fun `날짜를 읽지 못한 글만 로그에 남기고 건너뛴다`() {
+        val logs = mutableListOf<String>()
+        val html = """
+            <table><tbody>
+              <tr><td><a href="?admin_mode=read&no=1">가</a></td><td class="w_date">0000-00-00</td></tr>
+              <tr><td><a href="?admin_mode=read&no=2">나</a></td><td class="w_date">2026-12-20</td></tr>
+            </tbody></table>
+        """.trimIndent()
+        val notices = TypeBParser(testBoard("ce", BoardType.TYPE_B, ce), log = { logs += it }).parse(html)
+        assertEquals(listOf("2"), notices.map { it.id })
+        assertEquals(listOf("ce: 글 1의 날짜(0000-00-00)를 읽지 못해 건너뜀"), logs)
+    }
 }

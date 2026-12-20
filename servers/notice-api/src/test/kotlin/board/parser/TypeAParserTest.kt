@@ -7,6 +7,7 @@ import board.testBoard
 import java.time.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
 class TypeAParserTest {
@@ -111,6 +112,30 @@ class TypeAParserTest {
                 assertEquals(null, it.modifiedAt)
                 assertEquals(null, it.hasAttachment)
             }
+        }
+    }
+
+    @Test
+    fun `등록일이 0000-00-00인 글만 로그에 남기고 건너뛴다`() {
+        val logs = mutableListOf<String>()
+        val notices = TypeAParser(testBoard("ei", BoardType.TYPE_A, "https://ei.kw.ac.kr/community/notice.php"), log = { logs += it })
+            .parse(Fixtures.read("ei/page5.html"))
+        assertEquals(22, notices.size)
+        assertTrue(notices.none { it.id == "1327" })
+        assertTrue(notices.any { it.id == "1351" } && notices.any { it.id == "1326" })
+        assertEquals(listOf("ei: 글 1327의 날짜(0000-00-00)를 읽지 못해 건너뜀"), logs)
+    }
+
+    @Test
+    fun `모든 글의 날짜를 읽지 못하면 빈 목록 대신 실패한다`() {
+        val html = """
+            <table><tbody>
+              <tr><td class="d_sj"><a href="?BoardMode=view&UID=1">가</a></td><td class="d_dt">0000-00-00</td></tr>
+              <tr><td class="d_sj"><a href="?BoardMode=view&UID=2">나</a></td><td class="d_dt">2026/12/20</td></tr>
+            </tbody></table>
+        """.trimIndent()
+        assertFailsWith<IllegalArgumentException> {
+            TypeAParser(testBoard("ei", BoardType.TYPE_A, "https://ei.kw.ac.kr/community/notice.php"), log = {}).parse(html)
         }
     }
 }

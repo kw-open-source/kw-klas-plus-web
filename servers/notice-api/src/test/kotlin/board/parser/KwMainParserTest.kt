@@ -100,4 +100,25 @@ class KwMainParserTest {
         assertEquals("담당", notice.author)
         assertEquals(null, notice.views)
     }
+
+    @Test
+    fun `작성일이나 수정일을 읽지 못한 글만 로그에 남기고 건너뛴다`() {
+        val logs = mutableListOf<String>()
+        val html = """
+            <div class="board-list-box"><ul>
+              <li><a href="?BoardMode=view&DUID=1">가</a><p class="info">작성일 0000-00-00 | 조회수 1 | 학사</p></li>
+              <li><a href="?BoardMode=view&DUID=2">나</a><p class="info">작성일 2026-12-01 | 수정일 2026-13-01 | 학사</p></li>
+              <li><a href="?BoardMode=view&DUID=3">다</a><p class="info">작성일 2026-12-20 | 학사</p></li>
+            </ul></div>
+        """.trimIndent()
+        val notices = KwMainParser(
+            testBoard("kw", BoardType.KW_MAIN, "https://www.kw.ac.kr/ko/life/notice.jsp", kind = BoardKind.MAIN),
+            log = { logs += it },
+        ).parse(html)
+        assertEquals(listOf("3"), notices.map { it.id })
+        assertEquals(
+            listOf("kw: 글 1의 날짜(0000-00-00)를 읽지 못해 건너뜀", "kw: 글 2의 날짜(2026-13-01)를 읽지 못해 건너뜀"),
+            logs,
+        )
+    }
 }

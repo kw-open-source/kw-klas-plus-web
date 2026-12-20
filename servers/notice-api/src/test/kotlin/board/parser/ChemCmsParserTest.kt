@@ -7,6 +7,7 @@ import board.testBoard
 import java.time.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 class ChemCmsParserTest {
     private val parser = ChemCmsParser(testBoard("chem", BoardType.CHEM_CMS, "https://chem.kw.ac.kr/board/department"))
@@ -33,5 +34,20 @@ class ChemCmsParserTest {
     @Test
     fun `2페이지를 읽는다`() {
         assertEquals(listOf("6", "5"), parser.parse(Fixtures.read("chem/page2.html")).map { it.id })
+    }
+
+    @Test
+    fun `날짜를 읽지 못한 글만 로그에 남기고 건너뛴다`() {
+        val logs = mutableListOf<String>()
+        val html = """
+            <div id="sb-list"><table><tbody>
+              <tr><td class="sbj"><a href="/kor/board/department?viewMode=view&idx=1">가</a></td><td class="date">00.00.00</td></tr>
+              <tr><td class="sbj"><a href="/kor/board/department?viewMode=view&idx=2">나</a></td><td class="date">26.12.20</td></tr>
+            </tbody></table></div>
+        """.trimIndent()
+        val notices = ChemCmsParser(testBoard("chem", BoardType.CHEM_CMS, "https://chem.kw.ac.kr/board/department"), log = { logs += it })
+            .parse(html)
+        assertEquals(listOf("2"), notices.map { it.id })
+        assertTrue(logs.single().startsWith("chem: 글 1의 날짜(00.00.00)"), "$logs")
     }
 }

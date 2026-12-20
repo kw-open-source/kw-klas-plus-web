@@ -60,4 +60,22 @@ class WixSitemapParserTest {
         assertEquals("[미디어] 2027학년도 1학기 프론티어장학금 신청 안내", parser.parseTitle(Fixtures.read("kwmedia/detail.html")))
         assertNull(parser.parseTitle("<html><head></head></html>"))
     }
+
+    @Test
+    fun `lastmod를 읽지 못한 글만 로그에 남기고 건너뛴다`() {
+        val logs = mutableListOf<String>()
+        val xml = """
+            <urlset>
+              <url><loc>https://www.kwmedia.info/notices/a</loc><lastmod>0000-00-00</lastmod></url>
+              <url><loc>https://www.kwmedia.info/notices/b</loc><lastmod>2026-12-20</lastmod></url>
+            </urlset>
+        """.trimIndent()
+        val notices = WixSitemapParser(testBoard("kwmedia", BoardType.WIX_SITEMAP, "https://www.kwmedia.info/sitemap.xml"), log = {
+            logs +=
+                it
+        })
+            .parse(xml)
+        assertEquals(listOf("https://www.kwmedia.info/notices/b"), notices.map { it.id })
+        assertEquals(listOf("kwmedia: 글 https://www.kwmedia.info/notices/a의 날짜(0000-00-00)를 읽지 못해 건너뜀"), logs)
+    }
 }

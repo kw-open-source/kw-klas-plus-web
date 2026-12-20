@@ -41,4 +41,24 @@ class WixRssParserTest {
         """.trimIndent()
         assertEquals("[공지] A&C 안내", parser.parse(xml).single().title)
     }
+
+    @Test
+    fun `pubDate를 읽지 못한 글만 로그에 남기고 건너뛴다`() {
+        val logs = mutableListOf<String>()
+        val xml = """
+            <rss version="2.0"><channel>
+              <item><title>가</title><link>https://www.kwuarchitecture.com/single-post/a</link><guid>a</guid>
+                <category>공지</category><pubDate>Sun, 00 Dec 2026 01:00:00 GMT</pubDate></item>
+              <item><title>나</title><link>https://www.kwuarchitecture.com/single-post/b</link><guid>b</guid>
+                <category>공지</category><pubDate>Sun, 13 Dec 2026 01:00:00 GMT</pubDate></item>
+            </channel></rss>
+        """.trimIndent()
+        val notices = WixRssParser(testBoard("kwuarch", BoardType.WIX_RSS, "https://www.kwuarchitecture.com/blog-feed.xml"), log = {
+            logs +=
+                it
+        })
+            .parse(xml)
+        assertEquals(listOf("b"), notices.map { it.id })
+        assertEquals(listOf("kwuarch: 글 a의 날짜(Sun, 00 Dec 2026 01:00:00 GMT)를 읽지 못해 건너뜀"), logs)
+    }
 }
