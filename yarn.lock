@@ -1878,9 +1878,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@klas-plus/agent-api@workspace:workers/agent-api":
+"@klas-plus/agent-api@workspace:servers/agent-api":
   version: 0.0.0-use.local
-  resolution: "@klas-plus/agent-api@workspace:workers/agent-api"
+  resolution: "@klas-plus/agent-api@workspace:servers/agent-api"
   languageName: unknown
   linkType: soft
 
