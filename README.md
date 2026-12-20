@@ -11,7 +11,7 @@ KLAS+ 앱의 인앱 WebView 화면과 웹 페이지를 제공하는 Next.js 프�
 
 1. **저장소 클론**
    ```bash
-   git clone https://github.com/kw-open-source/kw-klas-plus-webview.git
+   git clone https://github.com/kw-open-source/kw-klas-plus-web.git
    cd kw-klas-plus-webview
    ```
 
