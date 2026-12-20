@@ -4,7 +4,7 @@ import { loadTypeScript } from './load-typescript.mjs';
 
 const { getInAppRedirect, isPublicRoute } = await loadTypeScript(new URL('../lib/core/publicRoutes.ts', import.meta.url));
 
-for (const path of ['/', '/?from=store', '/privacy', '/privacy/', '/tos#terms', '/changelog', '/download', '/require-update']) {
+for (const path of ['/', '/?from=store', '/security', '/privacy', '/privacy/', '/tos#terms', '/changelog', '/download', '/require-update']) {
   test(`public: ${path}`, () => assert.equal(isPublicRoute(path), true));
 }
 
@@ -19,7 +19,7 @@ test('compatible native apps enter the requested page and standalone browsers re
 });
 
 test('public pages and the update page do not redirect', () => {
-  assert.equal(getInAppRedirect('/privacy', true, false), null);
+  assert.equal(getInAppRedirect('/security', true, false), null);  assert.equal(getInAppRedirect('/privacy', true, false), null);
   assert.equal(getInAppRedirect('/require-update?source=app', true, false), null);
   assert.equal(getInAppRedirect('/require-update', false, false), null);
 });

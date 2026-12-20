@@ -37,7 +37,7 @@ if (typeof window !== 'undefined') installFloatingBack(window);
 
 const getShellClassName = (pathname: string) => {
   if (pathname.startsWith('/modal/')) return 'app-shell app-shell--modal';
-  if (['/', '/download', '/changelog'].includes(pathname)) return 'app-shell app-shell--flush';
+  if (['/', '/download', '/security', '/changelog'].includes(pathname)) return 'app-shell app-shell--flush';
   if (pathname === '/agent') return 'app-shell app-shell--legacy-edge app-shell--agent';
   if (pathname === '/onboarding') return 'app-shell app-shell--legacy-edge';
   if (READING_ROUTES.has(pathname)) return 'app-shell app-shell--reading';

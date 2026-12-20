@@ -1,5 +1,5 @@
 export const REQUIRE_UPDATE_ROUTE = '/require-update';
-export const PUBLIC_ROUTES = new Set(['/', '/privacy', '/tos', '/changelog', '/download', REQUIRE_UPDATE_ROUTE]);
+export const PUBLIC_ROUTES = new Set(['/', '/security', '/privacy', '/tos', '/changelog', '/download', REQUIRE_UPDATE_ROUTE]);
 
 export function isPublicRoute(path: string) {
   const pathname = path.split(/[?#]/, 1)[0].replace(/\/+$/, '') || '/';
