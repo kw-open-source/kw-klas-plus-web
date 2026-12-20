@@ -2,7 +2,7 @@
 
 KLAS+ 앱의 인앱 WebView 화면과 웹 페이지를 제공하는 Next.js 프로젝트입니다.
 
-- 네이티브 앱(Android/iOS): [icecream0910/kw-klas-plus](https://github.com/icecream0910/kw-klas-plus)
+- 네이티브 앱(Android/iOS): [kw-open-source/kw-klas-plus](https://github.com/kw-open-source/kw-klas-plus)
 - KLAS AI Worker: [`workers/agent-api/README.md`](workers/agent-api/README.md)
 
 ## 시작하기
@@ -11,7 +11,7 @@ KLAS+ 앱의 인앱 WebView 화면과 웹 페이지를 제공하는 Next.js 프�
 
 1. **저장소 클론**
    ```bash
-   git clone https://github.com/IceCream0910/kw-klas-plus-webview.git
+   git clone https://github.com/kw-open-source/kw-klas-plus-webview.git
    cd kw-klas-plus-webview
    ```
 

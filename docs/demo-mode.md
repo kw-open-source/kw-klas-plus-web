@@ -1,6 +1,6 @@
 # 심사용 데모 모드
 
-Native 이슈: https://github.com/IceCream0910/kw-klas-plus/issues/113
+Native 이슈: https://github.com/kw-open-source/kw-klas-plus/issues/113
 
 최초 구현 기준 Native: `5533dffc4b6b906641ef41c5de4b36a0779a606b` + #113 변경.
 최초 구현 기준 웹: `9c64dec7bcb8fc5739209aac03270680ff438d13`.
