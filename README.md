@@ -59,6 +59,12 @@ npm run agent:typecheck
 node --test tests/*test*
 ```
 
+## Cloudflare Workers 배포
+
+Workers Builds의 **Deploy command**를 `npm run deploy`로 설정하고 **Build command**는 비워둡니다. 배포 스크립트가 서비스 워커와 Next.js를 빌드하고, OpenNext로 `.open-next` 산출물을 생성한 뒤 배포합니다.
+
+빌드와 배포를 별도로 설정하려면 **Build command**에 `npm run build:cloudflare`, **Deploy command**에 `npx opennextjs-cloudflare deploy --keep-vars`를 사용합니다. `npm run build`는 Next.js 산출물만 생성합니다.
+
 ## 프로젝트 구조
 
 ```text

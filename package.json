@@ -12,8 +12,8 @@
     "start": "next start",
     "lint": "next lint",
     "test:security": "node --test tests/security.test.cjs",
-    "preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
-    "deploy": "opennextjs-cloudflare build && opennextjs-cloudflare deploy --keep-vars",
+    "preview": "npm run build:cloudflare && opennextjs-cloudflare preview",
+    "deploy": "npm run build:cloudflare && opennextjs-cloudflare deploy --keep-vars",
     "cf-typegen": "wrangler types --env-interface CloudflareEnv cloudflare-env.d.ts",
     "agent:dev": "npm run dev --workspace @klas-plus/agent-api",
     "agent:deploy": "npm run deploy --workspace @klas-plus/agent-api",
@@ -24,7 +24,8 @@
     "prebuild": "npm run build:service-worker",
     "predev": "npm run build:service-worker",
     "prebuild:analyze": "npm run build:service-worker",
-    "typecheck": "tsc --noEmit --incremental false"
+    "typecheck": "tsc --noEmit --incremental false",
+    "build:cloudflare": "opennextjs-cloudflare build"
   },
   "dependencies": {
     "@egjs/react-flicking": "^4.14.0",
