@@ -102,14 +102,15 @@ test('demo public data uses local fixtures and unknown server APIs cannot proxy 
     assert.equal(calls, 0);
 });
 
-test('Android 34 and iOS 2 start native mode; older and unidentified apps retain proxy', async t => {
+test('Android 34 and iOS 2 start native mode; older and unidentified apps reject requests', async t => {
     for (const [ua, native] of [['AndroidApp_v33', false], ['AndroidApp_v34', true], ['AndroidApp_v35', true], ['iOSApp_v1', false], ['iOSApp_v2', true], ['iOSApp_v3', true], ['browser', false]]) {
         await t.test(ua, async t => {
             app(t, ua); const mock = bridge({ rows: [], optional: null }); let proxy = 0;
-            t.mock.method(globalThis, 'fetch', async (url, options) => { proxy++; assert.equal(url, '/api/proxy'); assert.ok(JSON.parse(options.body).headers.Cookie.includes('legacy-token')); return Response.json({ rows: [], optional: null }); });
-            const data = await client(mock)(endpoint, native ? '' : 'legacy-token', {});
-            assert.deepEqual(data, { rows: [], optional: null });
-            assert.equal(proxy, native ? 0 : 1); assert.equal(mock.calls.length, native ? 1 : 0);
+            t.mock.method(globalThis, 'fetch', async () => { proxy++; throw new Error('unexpected proxy'); });
+            const request = client(mock)(endpoint, native ? '' : 'legacy-token', {});
+            if (native) assert.deepEqual(await request, { rows: [], optional: null });
+            else await assert.rejects(request, { code: 'NATIVE_API_REQUIRED' });
+            assert.equal(proxy, 0); assert.equal(mock.calls.length, native ? 1 : 0);
             if (native) { assert.equal(window.__klasNativeApi, true); assert.equal(mock.calls[0][1], new URL(endpoint).pathname); }
         });
     }
@@ -174,19 +175,6 @@ test('supported aggregate services and board search make no internal KLAS API ca
     assert.ok(urls.every(url => new URL(url).hostname === 'klas.kw.ac.kr'));
 });
 
-test('legacy server core refuses redirects without forwarding SESSION to another host', async t => {
-    let count = 0;
-    t.mock.method(globalThis, 'fetch', async (url, options) => {
-        count++; assert.equal(options.redirect, 'manual'); assert.equal(new URL(url).hostname, 'klas.kw.ac.kr');
-        return new Response(null, { status: 302, headers: { Location: 'https://evil.test/' } });
-    });
-    const { serverKLAS } = source('lib/server/klas.ts');
-    await assert.rejects(serverKLAS(endpoint, 'legacy-token', {}), { code: 'AUTH_ACTION_REQUIRED' });
-    assert.equal(count, 1);
-    await assert.rejects(serverKLAS('https://evil.test/', 'legacy-token', {})); assert.equal(count, 1);
-});
-
-
 test('new KLAS page reads use native GET operation without an internal crawler request', async t => {
     app(t, 'iOSApp_v2'); const html = '<main><h2>학사 정보</h2><script>secret()</script></main>';
     const mock = bridge(html); const overrides = { [path.join(repo, 'lib/core/klasNativeBridge.ts')]: { __esModule: true, ...mock } };
@@ -198,14 +186,6 @@ test('new KLAS page reads use native GET operation without an internal crawler r
     const markdown = officialPageMarkdown(value, 'https://klas.kw.ac.kr/new/page.do?term=2026');
     assert.ok(markdown.includes('학사 정보')); assert.ok(!markdown.includes('secret'));
     await assert.rejects(KLAS_PAGE('https://evil.test/')); assert.equal(mock.calls.length, 1);
-});
-
-test('old aggregate services retain their original API routes', async t => {
-    app(t, 'AndroidApp_v33'); const calls = [];
-    t.mock.method(globalThis, 'fetch', async (url, options) => { calls.push(url); assert.equal(JSON.parse(options.body).token, 'old-token'); return Response.json({ success: true, data: {}, notices: [] }); });
-    const services = source('lib/klas/services.ts');
-    await services.loadLecturePlan('old-token', 'course'); await services.loadLectureNotices('old-token', true);
-    assert.deepEqual(calls, ['/api/lecturePlan', '/api/lectureNotice']);
 });
 
 test('profile hooks load without a token in native mode and still wait for it on old apps', async t => {
@@ -246,7 +226,7 @@ test('Android secondary WebViews use injected build identity for API only', asyn
     assert.deepEqual(await client(mock)(endpoint, '', {}), { rows: [] });
     const { isNativeFeatureCompatible } = source('lib/core/nativeApp.ts');
     assert.equal(isNativeFeatureCompatible('klasApi'), true);
-    assert.equal(isNativeFeatureCompatible('header'), false);
+    assert.equal(isNativeFeatureCompatible('systemTabBar'), false);
 });
 
  test('new endpoints and query parameters need no native registration', async t => {
@@ -255,12 +235,6 @@ test('Android secondary WebViews use injected build identity for API only', asyn
     const url = 'https://klas.kw.ac.kr/new/feature.do?q=%ED%95%99%EC%82%AC';
     assert.deepEqual(await client(mock)(url, '', {}), { ok: true });
     assert.equal(mock.calls[0][1], '/new/feature.do?q=%ED%95%99%EC%82%AC');
-    const { serverKLAS } = source('lib/server/klas.ts');
-    t.mock.method(globalThis, 'fetch', async (target, options) => {
-        assert.equal(target, url); assert.equal(options.redirect, 'manual');
-        return Response.json({ ok: true });
-    });
-    assert.deepEqual(await serverKLAS(url, 'token', {}), { ok: true });
 });
 
 test('new POST endpoint bridge failures report unknown outcome without retry', async t => {

@@ -107,7 +107,7 @@ function MyApp({ Component, pageProps }: AppProps) {
 
       const path = url.split(/[?#]/, 1)[0];
       const tab = HOME_TABS_BY_PATH.get(path);
-      if (tab && isNativeFeatureCompatible('nativeBottomNav') && KlasNativeBridge.isAvailable('changeTab')) {
+      if (tab && isNativeFeatureCompatible('klasApi') && KlasNativeBridge.isAvailable('changeTab')) {
         try {
           Promise.resolve(KlasNativeBridge.changeTab(tab)).catch((error) => {
             console.error('Failed to sync the native tab:', error);
@@ -137,7 +137,7 @@ function MyApp({ Component, pageProps }: AppProps) {
       </Head>
       <NativeAccessGate onNativeReady={handleNativeReady}><SearchProvider><div className={`${getShellClassName(router.pathname)}${homeTab ? ' app-shell--with-bottom-nav' : ''}`}>
         {homeTab ? (
-          <HomeTabTransition pathname={router.pathname} paths={HOME_TAB_ROUTES} currentTab={homeTab}>
+          <HomeTabTransition pathname={router.pathname} paths={HOME_TAB_ROUTES}>
             <Component {...pageProps} />
           </HomeTabTransition>
         ) : <Component {...pageProps} />}

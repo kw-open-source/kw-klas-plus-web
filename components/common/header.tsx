@@ -1,10 +1,9 @@
-import { useContext, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
 import type { DetailedHTMLProps, HTMLAttributes, ReactNode, Ref } from 'react';
 import { createPortal } from 'react-dom';
 import IonIcon from "@reacticons/ionicons";
 import Spacer from "../common/spacer";
 import KlasNativeBridge from "../../lib/core/klasNativeBridge";
-import { getNativeAppFromUserAgent, isNativeFeatureCompatible } from "../../lib/core/nativeApp";
 import toast, { Toaster } from 'react-hot-toast';
 import { HeaderGradualBlur } from "./GradualBlur";
 import { useSearch } from '../search/SearchProvider';
@@ -26,9 +25,6 @@ interface HeaderBarProps {
 }
 
 const RELEASED_CHANNEL_ID = "b8696cec-f681-43a8-9baa-d5737483003e";
-const subscribeToUserAgent = () => () => {};
-const getUserAgent = () => navigator.userAgent;
-const getServerUserAgent = () => null;
 
 const handleChangelogClick = () => {
     try {
@@ -97,20 +93,8 @@ function ChangelogAction() {
     );
 }
 
-function useHeaderApp() {
-    const userAgent = useSyncExternalStore(subscribeToUserAgent, getUserAgent, getServerUserAgent);
-    return userAgent ? getNativeAppFromUserAgent() : null;
-}
-
 export function HeaderBar({ title, titleRef, inactive = false }: HeaderBarProps) {
     const search = useSearch();
-    const app = useHeaderApp();
-    if (!isNativeFeatureCompatible("header", app)) {
-        return null;
-    }
-
-    const isSearchCompatible = isNativeFeatureCompatible("search", app);
-    const isAgentCompatible = isNativeFeatureCompatible("agent", app);
     return (
         <>
             <Toaster position="bottom-center" />
@@ -122,7 +106,7 @@ export function HeaderBar({ title, titleRef, inactive = false }: HeaderBarProps)
                     <div className="app-header-actions">
                         <ChangelogAction />
 
-                        {isSearchCompatible && search?.enabled && (
+                        {search?.enabled && (
                             <button
                                 type="button"
                                 className="app-header-action"
@@ -136,15 +120,6 @@ export function HeaderBar({ title, titleRef, inactive = false }: HeaderBarProps)
 
                             </button>
                         )}
-                        {!isSearchCompatible && isAgentCompatible && (
-                            <button type="button" className="app-header-action" onClick={() => {
-                                try { Promise.resolve(KlasNativeBridge.openPage('https://klasplus.yuntae.in/agent')).catch(() => toast('앱을 최신버전으로 업데이트해주세요.')); }
-                                catch { toast('앱을 최신버전으로 업데이트해주세요.'); }
-                            }} aria-label="AI 챗봇 열기">
-                                <img src="/icons/ai-chatbot-animated.svg" className="ai-chatbot-icon" alt="" aria-hidden="true" />
-                            </button>
-                        )}
-
                         <button
                             type="button"
                             className="app-header-action"
@@ -168,8 +143,6 @@ export function HeaderBar({ title, titleRef, inactive = false }: HeaderBarProps)
 
 function Header({ title }: { title: ReactNode }) {
     const homeTabHeader = useContext(HomeTabHeaderContext);
-    const app = useHeaderApp();
-    if (!isNativeFeatureCompatible("header", app)) return null;
 
     const titleHost = homeTabHeader?.titleHost;
     return (

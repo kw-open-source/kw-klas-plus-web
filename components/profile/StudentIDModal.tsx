@@ -1,7 +1,6 @@
 import styles from './StudentIDModal.module.css';
 import type { AcademicProfile, StudentInfo } from '../../lib/profile/types';
 import KlasNativeBridge from '../../lib/core/klasNativeBridge';
-import { isNativeFeatureCompatible } from '../../lib/core/nativeApp';
 import { useState, useEffect, useCallback } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import IonIcon from '@reacticons/ionicons';
@@ -97,7 +96,6 @@ const StudentIDModal = ({ onClose, data, stdInfo }: { onClose: () => void; data:
     const [timeLeft, setTimeLeft] = useState(30);
     const [idCardTimeLeft, setIdCardTimeLeft] = useState(180);
     const [lastRequestTime, setLastRequestTime] = useState<number | null>(null);
-    const [isLegacyVersion, setIsLegacyVersion] = useState(false);
 
     const triggerQrRequest = useCallback(() => {
         setQrValues({ library: 'pending', idCard: 'pending' });
@@ -129,16 +127,11 @@ const StudentIDModal = ({ onClose, data, stdInfo }: { onClose: () => void; data:
             const handler = (e: MediaQueryListEvent) => setIsDarkMode(e.matches);
             mediaQuery.addEventListener('change', handler);
 
-            const isLegacy = !isNativeFeatureCompatible("idCardQR");
-            setIsLegacyVersion(isLegacy);
-
             window.receiveIdCardQRValue = (libraryQRValue, idCardQRValue) => {
                 setQrValues({ library: libraryQRValue || '', idCard: idCardQRValue || '' });
             };
 
-            if (!isLegacy) {
-                triggerQrRequest();
-            }
+            triggerQrRequest();
 
             return () => {
                 mediaQuery.removeEventListener('change', handler);
@@ -328,186 +321,157 @@ const StudentIDModal = ({ onClose, data, stdInfo }: { onClose: () => void; data:
                                 </div>
                             </div>
 
-                            {isLegacyVersion ? (
-                                <div className={styles.codeSection}>
+                            <div className={styles.tabCapsule}>
+                                <div
+                                    className={styles.tabIndicator}
+                                    style={{
+                                        transform: activeTab === 'idCard' ? 'translateX(0%)' : 'translateX(100%)'
+                                    }}
+                               />
+                                <button
+                                    type="button"
+                                    className={`${styles.tabButton} ${activeTab === 'idCard' ? styles.active : ''}`}
+                                    onClick={() => setActiveTab('idCard')}
+                               >
+                                    학생증
+                                </button>
+                                <button
+                                    type="button"
+                                    className={`${styles.tabButton} ${activeTab === 'library' ? styles.active : ''}`}
+                                    onClick={() => setActiveTab('library')}
+                               >
+                                    도서관 출입증
+                                </button>
+                            </div>
+
+                            <div className={`tw:w-[200px] tw:h-[200px] tw:justify-center ${styles.qrFrame}`} style={{ background: isDarkMode ? '#221a1b' : '#ffffff', boxShadow: isDarkMode ? 'none' : '0 8px 24px rgba(0,0,0,0.06)', border: isDarkMode ? '1px solid #4a3335' : 'none' }}>
+                                <div className={`tw:w-full tw:h-full tw:justify-center ${styles.codeSurface}`} style={{ filter: isBlurred ? 'blur(6px)' : 'none', opacity: isBlurred ? 0.45 : 1 }}>
+                                    {qrDataUrl ? (
+                                        <img
+                                            src={qrDataUrl}
+                                            className={`rr-block ${styles.qrImage}`}
+
+                                            alt="QR Code"
+                                       />
+                                    ) : (
+                                        <DummyQR isDarkMode={isDarkMode} />
+                                    )}
+                                </div>
+
+                                {!isBlurred && activeQrValue && !qrDataUrl && (
+                                    <div className={`spinner ${styles.spinnerIcon} ${styles.loadingSpinner}`} />
+                                )}
+
+                                {activeQrValue === 'pending' && !isQrRequestFailed && (
+                                    <div className={`tw:top-[0] tw:left-[0] tw:right-[0] tw:bottom-[0] tw:justify-center ${styles.pending}`} style={{ background: overlayBg }}>
+                                        <div className={`spinner ${styles.spinnerIcon} ${styles.pendingSpinner}`} style={{ borderTopColor: isDarkMode ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)', borderRightColor: isDarkMode ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)', borderBottomColor: isDarkMode ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)', borderLeftColor: isDarkMode ? '#ff8888' : '#c70000' }} />
+                                        <span className={styles.pendingLabel} style={{ color: isDarkMode ? '#cccccc' : '#666666' }}>
+                                            QR 코드를 불러오는 중...
+                                        </span>
+                                    </div>
+                                )}
+
+                                {isQrRequestFailed && (
+                                    <div className={`tw:top-[0] tw:left-[0] tw:right-[0] tw:bottom-[0] tw:justify-center ${styles.codeNotice}`} style={{ background: overlayBg }}>
+                                        <div className={`tw:[font-weight:800] ${styles.codeBadge}`} style={{ background: isDarkMode ? 'rgba(255, 122, 122, 0.15)' : 'rgba(199, 0, 57, 0.08)', color: isDarkMode ? '#ff8888' : '#c70000' }}>
+                                            오류 발생
+                                        </div>
+                                        <span className={styles.codeNote} style={{ color: isDarkMode ? '#cccccc' : '#666666' }}>
+                                            나중에 다시 시도해보세요
+                                        </span>
+                                    </div>
+                                )}
+
+                                {activeTab === 'library' && !qrValues.library && (
+                                    <div className={`tw:top-[0] tw:left-[0] tw:right-[0] tw:bottom-[0] tw:justify-center ${styles.codeNotice}`} style={{ background: overlayBg }}>
+                                        {isQrRequestFailed ? (
+                                            <>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => {
+                                                        try {
+                                                            if (KlasNativeBridge.isAvailable()) {
+                                                                KlasNativeBridge.openLibraryQR();
+                                                            }
+                                                        } catch (e) {
+                                                            console.error("Failed to open library QR:", e);
+                                                        }
+                                                    }}
+                                                    style={{ background: isDarkMode ? '#ff6b6b' : 'var(--button-background, #ffd2d2)', color: isDarkMode ? '#1a0507' : 'var(--button-text, #c70000)', border: isDarkMode ? 'none' : '1px solid rgba(199, 0, 0, 0.15)' }}
+                                                    className={`${styles.badgeButton} ${styles.codeSettings}`}
+                                               >
+                                                    QR코드 열기
+                                                </button>
+                                            </>
+                                        ) : (
+                                            <>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => {
+                                                        try {
+                                                            if (KlasNativeBridge.isAvailable()) {
+                                                                KlasNativeBridge.openLibraryQRSettingsModal();
+                                                            }
+                                                        } catch (e) {
+                                                            console.error("Failed to open library QR settings modal:", e);
+                                                        }
+                                                    }}
+                                                    style={{ background: isDarkMode ? '#ff6b6b' : 'var(--button-background, #ffd2d2)', color: isDarkMode ? '#1a0507' : 'var(--button-text, #c70000)', border: isDarkMode ? 'none' : '1px solid rgba(199, 0, 0, 0.15)' }}
+                                                    className={`${styles.badgeButton} ${styles.codeLink}`}
+                                               >
+                                                    출입증 설정
+                                                </button>
+                                                <span className={styles.codeHint} style={{ color: isDarkMode ? '#cccccc' : '#666666' }}>
+                                                    모든 정보가 정확하게<br />입력되었는지 확인해주세요.
+                                                </span>
+
+                                            </>
+                                        )}
+                                    </div>
+                                )}
+                            </div>
+
+                            {!isBlurred && activeQrValue && activeTab === 'library' && (
+                                <div className={`tw:justify-center tw:[font-weight:700] ${styles.codeActions}`}>
+                                    <button
+                                        type="button"
+                                        onClick={handleRefresh}
+
+                                        className={`${`refresh-btn`} ${styles.refresh}`}
+                                        aria-label="QR 코드 새로고침"
+                                   >
+                                        <IonIcon name="refresh-outline" className={styles.codeActionIcon} />
+                                        <span>{timeLeft}초 후 새로고침</span>
+                                    </button>
+
+                                    <span className={styles.codeSeparator}>|</span>
+
                                     <button
                                         type="button"
                                         onClick={() => {
                                             try {
                                                 if (KlasNativeBridge.isAvailable()) {
-                                                    KlasNativeBridge.openLibraryQR();
+                                                    KlasNativeBridge.openLibraryQRSettingsModal();
                                                 }
                                             } catch (e) {
-                                                console.error("Failed to open library QR:", e);
+                                                console.error("Failed to open library QR settings modal:", e);
                                             }
                                         }}
 
-                                        className={`${styles.qrButton} ${styles.libraryAction}`}
+                                        className={`${`refresh-btn`} ${styles.settings}`}
+                                        aria-label="출입증 설정"
                                    >
-                                        <div className={styles.libraryActionLabel}>
-                                            <div className={`tw:w-[32px] tw:h-[32px] tw:justify-center ${styles.libraryActionChip}`}>
-                                                <IonIcon name="qr-code-outline" className={styles.actionIcon} />
-                                            </div>
-                                            <span className={styles.libraryActionTitle}>중앙도서관 출입증 QR 열기</span>
-                                        </div>
-                                        <IonIcon name="chevron-forward-outline" className={styles.chevron} />
+                                        <IonIcon name="settings-outline" className={styles.codeActionIcon} />
+                                        출입증 설정
                                     </button>
                                 </div>
-                            ) : (
-                                <>
-                                    <div className={styles.tabCapsule}>
-                                        <div
-                                            className={styles.tabIndicator}
-                                            style={{
-                                                transform: activeTab === 'idCard' ? 'translateX(0%)' : 'translateX(100%)'
-                                            }}
-                                       />
-                                        <button
-                                            type="button"
-                                            className={`${styles.tabButton} ${activeTab === 'idCard' ? styles.active : ''}`}
-                                            onClick={() => setActiveTab('idCard')}
-                                       >
-                                            학생증
-                                        </button>
-                                        <button
-                                            type="button"
-                                            className={`${styles.tabButton} ${activeTab === 'library' ? styles.active : ''}`}
-                                            onClick={() => setActiveTab('library')}
-                                       >
-                                            도서관 출입증
-                                        </button>
-                                    </div>
+                            )}
 
-                                    <div className={`tw:w-[200px] tw:h-[200px] tw:justify-center ${styles.qrFrame}`} style={{ background: isDarkMode ? '#221a1b' : '#ffffff', boxShadow: isDarkMode ? 'none' : '0 8px 24px rgba(0,0,0,0.06)', border: isDarkMode ? '1px solid #4a3335' : 'none' }}>
-                                        <div className={`tw:w-full tw:h-full tw:justify-center ${styles.codeSurface}`} style={{ filter: isBlurred ? 'blur(6px)' : 'none', opacity: isBlurred ? 0.45 : 1 }}>
-                                            {qrDataUrl ? (
-                                                <img
-                                                    src={qrDataUrl}
-                                                    className={`rr-block ${styles.qrImage}`}
-
-                                                    alt="QR Code"
-                                               />
-                                            ) : (
-                                                <DummyQR isDarkMode={isDarkMode} />
-                                            )}
-                                        </div>
-
-                                        {!isBlurred && activeQrValue && !qrDataUrl && (
-                                            <div className={`spinner ${styles.spinnerIcon} ${styles.loadingSpinner}`} />
-                                        )}
-
-                                        {activeQrValue === 'pending' && !isQrRequestFailed && (
-                                            <div className={`tw:top-[0] tw:left-[0] tw:right-[0] tw:bottom-[0] tw:justify-center ${styles.pending}`} style={{ background: overlayBg }}>
-                                                <div className={`spinner ${styles.spinnerIcon} ${styles.pendingSpinner}`} style={{ borderTopColor: isDarkMode ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)', borderRightColor: isDarkMode ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)', borderBottomColor: isDarkMode ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)', borderLeftColor: isDarkMode ? '#ff8888' : '#c70000' }} />
-                                                <span className={styles.pendingLabel} style={{ color: isDarkMode ? '#cccccc' : '#666666' }}>
-                                                    QR 코드를 불러오는 중...
-                                                </span>
-                                            </div>
-                                        )}
-
-                                        {isQrRequestFailed && (
-                                            <div className={`tw:top-[0] tw:left-[0] tw:right-[0] tw:bottom-[0] tw:justify-center ${styles.codeNotice}`} style={{ background: overlayBg }}>
-                                                <div className={`tw:[font-weight:800] ${styles.codeBadge}`} style={{ background: isDarkMode ? 'rgba(255, 122, 122, 0.15)' : 'rgba(199, 0, 57, 0.08)', color: isDarkMode ? '#ff8888' : '#c70000' }}>
-                                                    오류 발생
-                                                </div>
-                                                <span className={styles.codeNote} style={{ color: isDarkMode ? '#cccccc' : '#666666' }}>
-                                                    나중에 다시 시도해보세요
-                                                </span>
-                                            </div>
-                                        )}
-
-                                        {activeTab === 'library' && !qrValues.library && (
-                                            <div className={`tw:top-[0] tw:left-[0] tw:right-[0] tw:bottom-[0] tw:justify-center ${styles.codeNotice}`} style={{ background: overlayBg }}>
-                                                {isQrRequestFailed ? (
-                                                    <>
-                                                        <button
-                                                            type="button"
-                                                            onClick={() => {
-                                                                try {
-                                                                    if (KlasNativeBridge.isAvailable()) {
-                                                                        KlasNativeBridge.openLibraryQR();
-                                                                    }
-                                                                } catch (e) {
-                                                                    console.error("Failed to open library QR:", e);
-                                                                }
-                                                            }}
-                                                            style={{ background: isDarkMode ? '#ff6b6b' : 'var(--button-background, #ffd2d2)', color: isDarkMode ? '#1a0507' : 'var(--button-text, #c70000)', border: isDarkMode ? 'none' : '1px solid rgba(199, 0, 0, 0.15)' }}
-                                                            className={`${styles.badgeButton} ${styles.codeSettings}`}
-                                                       >
-                                                            QR코드 열기
-                                                        </button>
-                                                    </>
-                                                ) : (
-                                                    <>
-                                                        <button
-                                                            type="button"
-                                                            onClick={() => {
-                                                                try {
-                                                                    if (KlasNativeBridge.isAvailable()) {
-                                                                        KlasNativeBridge.openLibraryQRSettingsModal();
-                                                                    }
-                                                                } catch (e) {
-                                                                    console.error("Failed to open library QR settings modal:", e);
-                                                                }
-                                                            }}
-                                                            style={{ background: isDarkMode ? '#ff6b6b' : 'var(--button-background, #ffd2d2)', color: isDarkMode ? '#1a0507' : 'var(--button-text, #c70000)', border: isDarkMode ? 'none' : '1px solid rgba(199, 0, 0, 0.15)' }}
-                                                            className={`${styles.badgeButton} ${styles.codeLink}`}
-                                                       >
-                                                            출입증 설정
-                                                        </button>
-                                                        <span className={styles.codeHint} style={{ color: isDarkMode ? '#cccccc' : '#666666' }}>
-                                                            모든 정보가 정확하게<br />입력되었는지 확인해주세요.
-                                                        </span>
-
-                                                    </>
-                                                )}
-                                            </div>
-                                        )}
-                                    </div>
-
-                                    {!isBlurred && activeQrValue && activeTab === 'library' && (
-                                        <div className={`tw:justify-center tw:[font-weight:700] ${styles.codeActions}`}>
-                                            <button
-                                                type="button"
-                                                onClick={handleRefresh}
-
-                                                className={`${`refresh-btn`} ${styles.refresh}`}
-                                                aria-label="QR 코드 새로고침"
-                                           >
-                                                <IonIcon name="refresh-outline" className={styles.codeActionIcon} />
-                                                <span>{timeLeft}초 후 새로고침</span>
-                                            </button>
-
-                                            <span className={styles.codeSeparator}>|</span>
-
-                                            <button
-                                                type="button"
-                                                onClick={() => {
-                                                    try {
-                                                        if (KlasNativeBridge.isAvailable()) {
-                                                            KlasNativeBridge.openLibraryQRSettingsModal();
-                                                        }
-                                                    } catch (e) {
-                                                        console.error("Failed to open library QR settings modal:", e);
-                                                    }
-                                                }}
-
-                                                className={`${`refresh-btn`} ${styles.settings}`}
-                                                aria-label="출입증 설정"
-                                           >
-                                                <IonIcon name="settings-outline" className={styles.codeActionIcon} />
-                                                출입증 설정
-                                            </button>
-                                        </div>
-                                    )}
-
-                                    {!isBlurred && activeQrValue && activeTab === 'idCard' && (
-                                        <div className={`tw:justify-center tw:h-[28px] ${styles.timer}`}>
-                                            <IonIcon name="time-outline" className={styles.timerIcon} />
-                                            <span>남은 시간&nbsp; {formatTime(idCardTimeLeft)}</span>
-                                        </div>
-                                    )}
-                                </>
+                            {!isBlurred && activeQrValue && activeTab === 'idCard' && (
+                                <div className={`tw:justify-center tw:h-[28px] ${styles.timer}`}>
+                                    <IonIcon name="time-outline" className={styles.timerIcon} />
+                                    <span>남은 시간&nbsp; {formatTime(idCardTimeLeft)}</span>
+                                </div>
                             )}
                         </div>
                     )}

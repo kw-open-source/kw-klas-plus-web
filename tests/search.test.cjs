@@ -69,23 +69,26 @@ test('last week uses KST boundaries and menu synonyms remain local', async () =>
 test('public requests share in-flight work, cache for 60 seconds, and never send credentials', async () => {
     const { SearchCoordinator } = await load('coordinator.ts');
     let calls = 0, time = now;
-    const runner = new SearchCoordinator({ now: () => time, fetcher: async (url, options) => {
-        calls++; const request = JSON.parse(options.body); assert.equal(request.token, undefined);
+    const runner = new SearchCoordinator({ now: () => time, nativeBatch: async (request, _signal, emit) => {
+        calls++;
+        assert.equal(request.token, undefined);
         assert.ok(request.sources.every(source => source.kind === 'school'));
-        return new Response(JSON.stringify({ type: 'result', id: 'school', status: 'success', items: [], more: false }) + '\n' + JSON.stringify({ type: 'done' }) + '\n', { headers: { 'Content-Type': 'application/x-ndjson' } });
+        emit({ type: 'result', id: 'school', status: 'success', items: [], more: false });
     } });
     const query = { scope: 'opaque', term: '2026,2', keyword: '장학' };
     await Promise.all([runner.school(query), runner.school(query)]);
     await runner.school(query); assert.equal(calls, 1);
     time += 60001; await runner.school(query); assert.equal(calls, 2);
 });
-test('cancellation discards a response even when fetch ignores the signal', async () => {
+test('cancellation discards a response even when native transport ignores the signal', async () => {
     const { SearchCoordinator } = await load('coordinator.ts');
-    let resolveFetch;
-    const runner = new SearchCoordinator({ fetcher: () => new Promise(resolve => { resolveFetch = resolve; }) });
+    let resolveBatch;
+    const runner = new SearchCoordinator({ nativeBatch: (_request, _signal, emit) => new Promise(resolve => {
+        resolveBatch = () => { emit({ type: 'result', id: 'school', status: 'success', items: [], more: false }); resolve(); };
+    }) });
     const request = runner.school({ keyword: '장학', term: '2026,2' });
     await new Promise(resolve => setImmediate(resolve)); runner.cancel();
-    resolveFetch({ ok: true, json: async () => ({ items: [], more: false }) });
+    resolveBatch();
     await assert.rejects(request, { name: 'AbortError' });
     assert.equal(runner.cache.size, 0);
 });

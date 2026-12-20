@@ -11,7 +11,6 @@ declare global {
 }
 
 import { hasKlasSession } from '../lib/core/nativeApp';
-import { setSearchSession } from '../lib/search/session';
 import KlasNativeBridge from '../lib/core/klasNativeBridge';
 import React, { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/router';
@@ -206,7 +205,6 @@ export default function Feed() {
 
     window.receiveToken = (receivedToken) => {
       if (hasKlasSession(receivedToken)) {
-        setSearchSession(receivedToken);
         if (receivedToken) setToken(receivedToken);
         KLAS<AcademicProfile>("https://klas.kw.ac.kr/std/cps/inqire/AtnlcScreHakjukInfo.do", receivedToken)
           .then((data) => {
