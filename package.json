@@ -12,8 +12,8 @@
     "start": "next start",
     "lint": "next lint",
     "test:security": "node --test tests/security.test.cjs",
-    "preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
-    "deploy": "opennextjs-cloudflare build && opennextjs-cloudflare deploy --keep-vars",
+    "preview": "npm run build:cloudflare && opennextjs-cloudflare preview",
+    "deploy": "npm run build:cloudflare && opennextjs-cloudflare deploy --keep-vars",
     "cf-typegen": "wrangler types --env-interface CloudflareEnv cloudflare-env.d.ts",
     "agent:dev": "npm run dev --workspace @klas-plus/agent-api",
     "agent:deploy": "npm run deploy --workspace @klas-plus/agent-api",
@@ -24,7 +24,8 @@
     "prebuild": "npm run build:service-worker",
     "predev": "npm run build:service-worker",
     "prebuild:analyze": "npm run build:service-worker",
-    "typecheck": "tsc --noEmit --incremental false"
+    "typecheck": "tsc --noEmit --incremental false",
+    "build:cloudflare": "opennextjs-cloudflare build"
   },
   "dependencies": {
     "@egjs/react-flicking": "^4.14.0",
@@ -58,6 +59,7 @@
     "skullet": "0.0.3",
     "tailwindcss": "^4.1.13",
     "thinking-orbs": "^0.3.1",
+    "three": "0.170.0",
     "turndown": "^7.2.0",
     "use-pull-to-refresh": "^2.4.1",
     "vaul": "^1.1.2",
@@ -69,6 +71,7 @@
     "@types/react": "19.2.3",
     "@types/react-big-calendar": "^1.16.3",
     "@types/react-dom": "19.2.3",
+    "@types/three": "0.182.0",
     "@types/turndown": "^5.0.6",
     "typescript": "5.5.2",
     "wrangler": "^4.172.1",
@@ -85,5 +88,6 @@
     "react-dom": "^19.2.0",
     "undici": "^7.18.2",
     "@smithy/config-resolver": "^4.4.6"
-  }
+  },
+  "packageManager": "yarn@4.18.1"
 }
