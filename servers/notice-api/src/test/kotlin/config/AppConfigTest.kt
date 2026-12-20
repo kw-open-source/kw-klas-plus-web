@@ -19,7 +19,7 @@ class AppConfigTest {
         val config = AppConfig.fromEnv(emptyMap())
         assertTrue(config.dryRun)
         assertNull(config.credentialsPath)
-        assertNull(config.discordWebhookUrl)
+        assertNull(config.slackWebhookUrl)
         assertEquals(Path.of("/data"), config.stateDir)
         assertNull(config.boardsFile)
         assertEquals(365.days, config.retention)
@@ -34,7 +34,7 @@ class AppConfigTest {
             mapOf(
                 "DRY_RUN" to "false",
                 "GOOGLE_APPLICATION_CREDENTIALS" to "/secrets/fcm.json",
-                "DISCORD_WEBHOOK_URL" to "https://discord.com/api/webhooks/1/secret",
+                "SLACK_WEBHOOK_URL" to "https://hooks.slack.com/services/T000/B000/secret",
                 "STATE_DIR" to "/tmp/state",
                 "BOARDS_FILE" to "/config/boards.json",
                 "RETENTION" to "180d",
@@ -45,6 +45,7 @@ class AppConfigTest {
         )
         assertFalse(config.dryRun)
         assertEquals(Path.of("/secrets/fcm.json"), config.credentialsPath)
+        assertEquals("https://hooks.slack.com/services/T000/B000/secret", config.slackWebhookUrl)
         assertEquals(Path.of("/tmp/state"), config.stateDir)
         assertEquals(Path.of("/config/boards.json"), config.boardsFile)
         assertEquals(180.days, config.retention)
@@ -86,7 +87,7 @@ class AppConfigTest {
 
     @Test
     fun `문자열로 바꿀 때 webhook 주소를 드러내지 않는다`() {
-        val config = AppConfig.fromEnv(mapOf("DISCORD_WEBHOOK_URL" to "https://discord.com/api/webhooks/1/secret"))
+        val config = AppConfig.fromEnv(mapOf("SLACK_WEBHOOK_URL" to "https://hooks.slack.com/services/T000/B000/secret"))
         assertFalse("secret" in config.toString(), config.toString())
     }
 

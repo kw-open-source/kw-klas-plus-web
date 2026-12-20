@@ -9,7 +9,7 @@ import kotlin.time.Duration.Companion.days
 data class AppConfig(
     val dryRun: Boolean,
     val credentialsPath: Path?,
-    val discordWebhookUrl: String?,
+    val slackWebhookUrl: String?,
     val stateDir: Path,
     val boardsFile: Path?,
     val retention: Duration = DEFAULT_RETENTION,
@@ -23,7 +23,7 @@ data class AppConfig(
     )
 
     override fun toString(): String =
-        "AppConfig(dryRun=$dryRun, credentialsPath=$credentialsPath, discordWebhook=${if (discordWebhookUrl != null) "설정됨" else "없음"}, " +
+        "AppConfig(dryRun=$dryRun, credentialsPath=$credentialsPath, slackWebhook=${if (slackWebhookUrl != null) "설정됨" else "없음"}, " +
             "stateDir=$stateDir, boardsFile=$boardsFile, " +
             "retention=$retention, apiPort=$apiPort, corsOrigins=$corsOrigins, apiDocs=$apiDocs)"
 
@@ -59,7 +59,7 @@ data class AppConfig(
             return AppConfig(
                 dryRun = dryRun,
                 credentialsPath = credentials,
-                discordWebhookUrl = value("DISCORD_WEBHOOK_URL"),
+                slackWebhookUrl = value("SLACK_WEBHOOK_URL"),
                 stateDir = Path.of(value("STATE_DIR") ?: "/data"),
                 boardsFile = value("BOARDS_FILE")?.let(Path::of),
                 retention = retention,

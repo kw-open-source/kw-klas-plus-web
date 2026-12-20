@@ -1,5 +1,5 @@
-import alert.DiscordAlerter
 import alert.LogAlerter
+import alert.SlackAlerter
 import api.ApiContext
 import api.noticeApi
 import config.AppConfig
@@ -26,7 +26,7 @@ fun main() = runBlocking {
     val boards = config.loadBoards()
     println("시작: $config, 게시판 ${boards.boards.size}곳")
 
-    val alerter = config.discordWebhookUrl?.let { DiscordAlerter(createHttpClient(), it) } ?: LogAlerter()
+    val alerter = config.slackWebhookUrl?.let { SlackAlerter(createHttpClient(), it) } ?: LogAlerter()
     val db = try {
         Database.open(config.stateDir.resolve("notice.db"))
     } catch (e: Exception) {

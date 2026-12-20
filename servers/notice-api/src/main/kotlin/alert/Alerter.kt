@@ -9,8 +9,6 @@ import io.ktor.http.content.TextContent
 import io.ktor.http.isSuccess
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
-import kotlinx.serialization.json.putJsonArray
-import kotlinx.serialization.json.putJsonObject
 import java.time.LocalDate
 import kotlin.coroutines.cancellation.CancellationException
 
@@ -53,29 +51,22 @@ class LogAlerter(private val log: (String) -> Unit = ::println) : Alerter {
     override suspend fun dailySummary(summary: DailySummary) = log(summary.format())
 }
 
-class DiscordAlerter(private val client: HttpClient, private val webhookUrl: String, private val log: (String) -> Unit = ::println) :
+class SlackAlerter(private val client: HttpClient, private val webhookUrl: String, private val log: (String) -> Unit = ::println) :
     Alerter {
     override suspend fun warn(message: String) = post("⚠️ $message")
 
     override suspend fun dailySummary(summary: DailySummary) = post(summary.format())
 
     private suspend fun post(text: String) {
-        val content = if (text.length <= MAX_LENGTH) text else text.take(MAX_LENGTH - 1) + "…"
-        val body = buildJsonObject {
-            put("content", content)
-            putJsonObject("allowed_mentions") { putJsonArray("parse") {} }
-        }
+        val escapedText = text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+        val body = buildJsonObject { put("text", escapedText) }
         try {
             val response = client.post(webhookUrl) { setBody(TextContent(body.toString(), ContentType.Application.Json)) }
-            if (!response.status.isSuccess()) log("Discord 전송 실패: HTTP ${response.status.value}")
+            if (!response.status.isSuccess()) log("Slack 전송 실패: HTTP ${response.status.value}")
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            log("Discord 전송 실패: ${e.javaClass.simpleName}")
+            log("Slack 전송 실패: ${e.javaClass.simpleName}")
         }
-    }
-
-    private companion object {
-        const val MAX_LENGTH = 2000
     }
 }
