@@ -321,3 +321,33 @@ test('board pagination loads once and ignores stale list and attachment response
     await respond(3, [{ fileName: 'stale' }]);
     assert.equal(document.body.textContent, 'two');
 });
+
+test('timetable PNG is handed to the native host once without putting file data in the bridge message', async t => {
+    app(t, 'AndroidApp_v38');
+    navigator.canShare = () => true;
+    navigator.share = () => assert.fail('must use native preview');
+    Object.assign(window, { setTimeout, clearTimeout });
+    const oldReader = globalThis.FileReader;
+    globalThis.FileReader = class {
+        readAsDataURL() {
+            this.result = 'data:image/png;base64,iVBORw0KGgo=';
+            this.onload();
+        }
+    };
+    t.after(() => {
+        if (oldReader) globalThis.FileReader = oldReader;
+        else delete globalThis.FileReader;
+    });
+    const host = { shareTimetableImage(...args) { assert.deepEqual(args, []); } };
+    const { shareTimetableImage } = source('lib/timetable/shareTimetableImage.ts', {
+        [path.join(repo, 'lib/core/klasNativeBridge.ts')]: host,
+    });
+    const file = { type: 'image/png' };
+    await shareTimetableImage(file);
+    assert.equal(window.klasTakeTimetableImage(), 'iVBORw0KGgo=');
+    assert.equal(window.klasTakeTimetableImage, undefined);
+
+    host.shareTimetableImage = () => { throw Error('unavailable'); };
+    await assert.rejects(shareTimetableImage(file), /unavailable/);
+    assert.equal(window.klasTakeTimetableImage, undefined);
+});

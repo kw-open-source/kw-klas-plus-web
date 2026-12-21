@@ -11,7 +11,11 @@ import { SkeletonLayouts } from '../common/Skeleton';
 
 const days = ['월', '화', '수', '목', '금'];
 
-const TimetableRenderer = ({ timetableData, onClassClick }: { timetableData: Timetable | null; onClassClick: (subject: string, title: string) => void }) => {
+const TimetableRenderer = ({ timetableData, onClassClick, highlightToday = false }: {
+    timetableData: Timetable | null;
+    onClassClick: (subject: string, title: string) => void;
+    highlightToday?: boolean;
+}) => {
     if (!timetableData) return <SkeletonLayouts.Timetable />;
     const colorMap: Record<string, string> = {};
     const flatClasses = Object.values(timetableData).flat();
@@ -21,7 +25,8 @@ const TimetableRenderer = ({ timetableData, onClassClick }: { timetableData: Tim
 
     const headerCells = [
         <div key="header-empty" className="header tw:w-[20px]"></div>,
-        ...days.map(day => <div key={`header-${day}`} className="header">{day}</div>)
+        ...days.map((day, index) => <div key={day} className="header"
+            aria-current={highlightToday && new Date().getDay() === index + 1 ? 'date' : undefined}>{day}</div>)
     ];
 
     const timeCells: ReactElement[] = [];
@@ -87,7 +92,7 @@ const TimetableRenderer = ({ timetableData, onClassClick }: { timetableData: Tim
     }
 
     const weekendClasses = flatClasses.reduce<ReactElement[]>((acc, classItem) => {
-        if (classItem.day >= 5) {
+        if (classItem.day >= 5 || classItem.day < 0 || classItem.startTime === classItem.endTime) {
             acc.push(
                 <div
                     key={`weekend-${acc.length}`}

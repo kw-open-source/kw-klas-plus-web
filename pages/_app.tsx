@@ -68,6 +68,10 @@ function MyApp({ Component, pageProps }: AppProps) {
   useEffect(() => {
     if (!nativeReady || !KlasNativeBridge.isAvailable()) return;
     const navigateFromNative = (tab: string) => {
+      if (tab === 'timetable' && window.location.pathname === '/timetableTab' && isNativeFeatureCompatible('schedule')) {
+        window.dispatchEvent(new Event('klas-schedule-retap'));
+        return true;
+      }
       const destination = HOME_TABS.find(({ key }) => key === tab);
       if (!destination) return false;
       router.push(destination.href).catch((error) => {

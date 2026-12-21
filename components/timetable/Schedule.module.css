@@ -1,0 +1,95 @@
+.page {
+  --app-header-content-offset: calc(var(--klas-top-bar-top, 10px) + max(40px, var(--klas-top-bar-height, 34px)) + 6px);
+}
+
+.segments {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  width: 154px;
+  padding: 3px;
+  border-radius: 24px;
+  background: color-mix(in srgb, var(--schedule-accent) 10%, var(--background));
+}
+.segments::before {
+  content: '';
+  position: absolute;
+  inset: 3px auto 3px 3px;
+  width: calc(50% - 3px);
+  border-radius: inherit;
+  background: #8f4953;
+  box-shadow: 0 1px 3px #43182521;
+  transition: transform .23s cubic-bezier(.2,.8,.3,1);
+}
+.segments[data-mode=calendar]::before { transform: translateX(100%); }
+.segments button {
+  position: relative;
+  padding: 0;
+  height: 30px;
+  font-size: 14px;
+  font-weight: 650;
+  text-align: center;
+  color: color-mix(in srgb, var(--text-color) 75%, transparent);
+  transition: color .18s;
+}
+.segments button[aria-pressed=true] { color: white; }
+.panels { display: grid; grid-template-columns: minmax(0,1fr); }
+.panels > div { grid-area: 1 / 1; }
+.page :global(.schedule-context) {
+  display: flex;
+  align-items: center;
+  height: 36px;
+  margin: 0 0 14px;
+  gap: 4px;
+}
+.page :global(.schedule-context) strong {
+  font-size: 17px;
+  letter-spacing: -.03em;
+  text-align: center;
+  min-width: 106px;
+  font-variant-numeric: tabular-nums;
+}
+.page :global(.schedule-context) button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: auto;
+  min-width: 36px;
+  height: 36px;
+  padding: 0 6px;
+  gap: 5px;
+  font-size: 16px;
+  color: var(--schedule-accent);
+  font-weight: 600;
+}
+.page :global(.schedule-context) button:last-child:not(:only-child) { margin-left: auto; font-size: 14px; }
+.page :global(.schedule-context) button:global(.schedule-chip) {
+  padding-inline: 14px;
+  border-radius: 20px;
+  background: var(--card-background);
+  color: var(--text-color);
+  font-size: 14px;
+}
+.page :global(.calendar-page) { padding-inline: 0; }
+.page :global(.calendar-page .schedule-context) { margin-bottom: 4px; }
+.page button:focus-visible, .segments button:focus-visible {
+  outline: 2px solid var(--schedule-accent);
+  outline-offset: 1px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .segments::before, .segments button { transition: none; }
+}
+
+.page :global(.schedule-context) button.share { color: var(--text-color); }
+.spinner {
+  width: 14px;
+  height: 14px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: spin .75s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .spinner { animation: none; }
+}
