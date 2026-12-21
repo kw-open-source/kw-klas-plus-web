@@ -1,3 +1,7 @@
+import { isDemoSession } from '../../lib/core/demoSession';
+import { useEffect, useState } from 'react';
+import { isNativeFeatureCompatible } from '../../lib/core/nativeApp';
+import { supportsNoticeSettings } from '../../lib/core/deadlineNotificationSettings';
 import { useDocumentClass } from '../../lib/core/useDocumentClass';
 import KlasNativeBridge from '../../lib/core/klasNativeBridge';
 import IonIcon from '@reacticons/ionicons';
@@ -30,6 +34,13 @@ const formatYearHakgi = (yearHakgi: string | null | undefined) => {
  */
 const SettingsMenuSection = ({ yearHakgi }: { yearHakgi?: string | null }) => {
     useDocumentClass('settings-labels');
+    const [notices, setNotices] = useState(false);
+    useEffect(() => {
+        if (!isNativeFeatureCompatible('notice') || isDemoSession()) return;
+        let active = true;
+        void supportsNoticeSettings().then(value => { if (active) setNotices(value); });
+        return () => { active = false; };
+    }, []);
 
     return (
         <>
@@ -54,6 +65,16 @@ const SettingsMenuSection = ({ yearHakgi }: { yearHakgi?: string | null }) => {
                     <IonIcon name="chevron-forward-outline" />
                 </span>
             </button>
+            {notices && (
+                <button type="button" className="tw:flex tw:justify-between tw:items-center"
+                    onClick={async () => {
+                        try { await KlasNativeBridge.openNoticeNotificationSettings(); }
+                        catch { setNotices(false); }
+                    }}>
+                    <span>공지사항 알림 설정</span>
+                    <IonIcon name="chevron-forward-outline" />
+                </button>
+            )}
         </>
     );
 };

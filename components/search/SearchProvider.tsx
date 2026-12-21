@@ -1,7 +1,7 @@
 import type { MouseEventHandler, ReactNode } from 'react';
 import type { BoardSearchKind, SearchPage, SearchResult, SearchSnapshot, SearchSource } from '../../lib/search/types';
 import type { RemoteStatus, SearchSourceStatus } from './SearchOverlay';
-import { HOME_TABS_BY_PATH } from '../../lib/core/homeTabs';
+import { getHomeTab } from '../../lib/core/homeTabs';
 import { nativeSearchBatch } from '../../lib/klas/search';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/router';
@@ -28,7 +28,7 @@ declare global {
 
 const SearchContext = createContext<SearchControls | null>(null);
 const menus: SearchResult[] = menuItems.flatMap(group => group.items.map(item => ({ id: `menu:${item.url}`, kind: 'menu', title: item.name, courseName: group.title, sourceRef: { url: item.url } })));
-const homePaths = HOME_TABS_BY_PATH;
+
 export const useSearch = () => useContext(SearchContext);
 
 export default function SearchProvider({ children }: { children: ReactNode }) {
@@ -88,7 +88,7 @@ export default function SearchProvider({ children }: { children: ReactNode }) {
         };
         window.addEventListener('klas-search-reset', invalidate);
         const request = () => {
-            if (!homePaths.has(window.location.pathname)) return;
+            if (!getHomeTab(window.location.pathname)) return;
             try { Promise.resolve(KlasNativeBridge.requestSearchData()).catch(() => {}); } catch {}
         };
         request();
@@ -105,7 +105,7 @@ export default function SearchProvider({ children }: { children: ReactNode }) {
         return () => router.events.off('routeChangeStart', route);
     }, [router.events, close]);
     useEffect(() => {
-        if (!homePaths.has(router.pathname)) return;
+        if (!getHomeTab(router.pathname)) return;
         try { Promise.resolve(KlasNativeBridge.setSearchOverlayOpen(open)).catch(() => {}); } catch {}
         return () => { if (open) { try { Promise.resolve(KlasNativeBridge.setSearchOverlayOpen(false)).catch(() => {}); } catch {} } };
     }, [open, router.pathname]);
@@ -197,7 +197,7 @@ export default function SearchProvider({ children }: { children: ReactNode }) {
             }
         } catch { setError('원본을 열지 못했습니다. 앱 연결을 확인하고 다시 시도해 주세요.'); }
     };
-    return <SearchContext.Provider value={{ show, enabled: homePaths.has(router.pathname) }}>
+    return <SearchContext.Provider value={{ show, enabled: !!getHomeTab(router.pathname) }}>
         {children}
         {open && <SearchOverlay closing={closing} query={query} setQuery={setQuery} onInput={setCommitted} results={results} onSelect={select} onClose={close}
             onSubmit={() => submit()} agentDraft={query} agentContext={snapshot && query.trim() ? agentSearchContext(createAgentContext(query, snapshot.term, results)) : null} onMore={() => submit(true)} onSourceMore={id => submit(true, id)} sources={submitted.current?.raw === query ? sources : {}} remoteStatus={submitted.current?.raw === query ? remoteStatus : 'idle'} more={more && submitted.current?.raw === query} error={error} snapshot={snapshot} />}

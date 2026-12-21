@@ -51,7 +51,7 @@ export default function HomeTabTransition({ pathname, paths, children }: HomeTab
                     </Ssgoi>
                 </div>
             </HomeTabHeaderContext.Provider>
-            <HeaderBar schedule={pathname === '/timetableTab' && isNativeFeatureCompatible('schedule')} titleRef={setTitleHost} inactive={pathname === CALENDAR_PATH} />
+            <HeaderBar schedule={pathname === '/timetableTab' && isNativeFeatureCompatible('schedule')} notice={pathname === '/notice'} titleRef={setTitleHost} inactive={pathname === CALENDAR_PATH} />
             <div ref={setCalendarHost} className="home-tab-header" />
             <BottomNav />
         </div>

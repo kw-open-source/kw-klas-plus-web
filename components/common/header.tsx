@@ -1,3 +1,4 @@
+import { isDemoSession } from '../../lib/core/demoSession';
 import { useContext, useEffect, useRef, useState } from "react";
 import type { DetailedHTMLProps, HTMLAttributes, ReactNode, Ref } from 'react';
 import { createPortal } from 'react-dom';
@@ -22,6 +23,7 @@ interface HeaderBarProps {
     title?: ReactNode;
     titleRef?: Ref<HTMLDivElement>;
     inactive?: boolean;
+    notice?: boolean;
     schedule?: boolean;
 }
 
@@ -94,7 +96,15 @@ function ChangelogAction() {
     );
 }
 
-export function HeaderBar({ schedule, title, titleRef, inactive = false }: HeaderBarProps) {
+export async function openNoticeSettings(keyword = '') {
+    try {
+        await KlasNativeBridge.openNoticeSettings(keyword);
+    } catch {
+        toast.error('알림 설정을 열지 못했어요.');
+    }
+}
+
+export function HeaderBar({ schedule, notice, title, titleRef, inactive = false }: HeaderBarProps) {
     const search = useSearch();
     return (
         <>
@@ -105,9 +115,15 @@ export function HeaderBar({ schedule, title, titleRef, inactive = false }: Heade
                         {title}
                     </div>
                     <div className="app-header-actions">
+                        {notice && !isDemoSession() && (
+                            <button type="button" className="app-header-action" aria-label="공지 알림 설정"
+                                onClick={() => openNoticeSettings()}>
+                                <IonIcon name="settings-outline" className="app-header-action-icon" />
+                            </button>
+                        )}
                         {!schedule && <ChangelogAction />}
 
-                        {search?.enabled && (
+                        {!notice && search?.enabled && (
                             <button
                                 type="button"
                                 className="app-header-action"

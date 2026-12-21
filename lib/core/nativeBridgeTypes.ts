@@ -67,6 +67,8 @@ export interface NativeBridgeMethods {
     cancelKlasApi(id: string): Promise<void>;
     getNotificationCapabilities(): Promise<DeadlineNotificationCapabilities | null>;
     shareTimetableImage(): Promise<unknown>;
+    openNoticeSettings(keyword: string): Promise<unknown>;
+    openNoticeNotificationSettings(): Promise<unknown>;
     openDeadlineNotificationSettings(): Promise<unknown>;
     getDeadlineNotificationState(): Promise<DeadlineNotificationState | null>;
     setDeadlineNotificationsEnabled(enabled: boolean): Promise<DeadlineNotificationState | null>;
