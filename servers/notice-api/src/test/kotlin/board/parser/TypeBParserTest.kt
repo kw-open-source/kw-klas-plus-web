@@ -4,6 +4,7 @@ import board.BoardKind
 import board.BoardType
 import board.Fixtures
 import board.Notice
+import board.NoticeSource
 import board.testBoard
 import java.time.LocalDate
 import kotlin.test.Test
@@ -51,9 +52,25 @@ class TypeBParserTest {
         val fromIc = notices.single { it.id == "3603" }
         assertEquals("[쎄트렉아이] 2026년 12월 신입 채용, SI Future-Ship 모집 (12/7~12/20)", fromIc.title)
         assertEquals("$aicon?admin_mode=read&no=3603", fromIc.url)
+        assertEquals(NoticeSource.DEPARTMENT, fromIc.source)
+        assertEquals(NoticeSource.COLLEGE, notices.single { it.id == "3616" }.source)
+        val page2 = parse("aicon", aicon, 2, siteType = "", kind = BoardKind.COLLEGE)
+        val byId = (notices + page2).associateBy { it.id }
+        listOf("3594", "3593", "3592").forEach { assertEquals(NoticeSource.DEPARTMENT, byId.getValue(it).source) }
 
         val ceNotice = parse("ce", ce, 1, siteType = "2").single { it.id == "3596" }
         assertEquals(ceNotice.title, notices.single { it.id == "3596" }.title)
+    }
+
+    @Test
+    fun `aicon 출처 배지와 목록 구조가 예상과 다르면 확인되지 않은 글로 표시한다`() {
+        val board = testBoard("aicon", BoardType.TYPE_B, aicon, kind = BoardKind.COLLEGE)
+        val html = Fixtures.read("aicon/page1.html")
+            .replace("university u3", "department u3")
+            .replace("<span class=\"org\"></span>", "<span class=\"changed\"></span>")
+        val notices = TypeBParser(board, log = {}).parse(html).associateBy { it.id }
+        assertEquals(NoticeSource.UNKNOWN, notices.getValue("3603").source)
+        assertEquals(NoticeSource.UNKNOWN, notices.getValue("3616").source)
     }
 
     @Test

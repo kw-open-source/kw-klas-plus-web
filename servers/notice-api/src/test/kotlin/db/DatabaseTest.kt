@@ -1,6 +1,7 @@
 package db
 
 import java.nio.file.Files
+import java.sql.DriverManager
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -66,7 +67,32 @@ class DatabaseTest {
             }
         }
         assertEquals("2", db.scalar("SELECT count(*) FROM outbox"))
-        assertEquals("1", Database.SCHEMA_VERSION.toString())
+    }
+
+    @Test
+    fun `v1에서 전환하면 기존 aicon을 숨기고 게시판과 키워드 발송 대기열을 비운다`() {
+        DriverManager.getConnection("jdbc:sqlite:$path").use { conn ->
+            conn.createStatement().use { st ->
+                Migrations.all.first().forEach(st::execute)
+                st.execute("PRAGMA user_version = 1")
+                st.execute("INSERT INTO boards VALUES ('aicon', 20, 0, 0, 10, 'done', 10)")
+                st.execute(
+                    "INSERT INTO notices (board_id, notice_id, title, url, posted_at, is_pinned, first_seen_at, last_seen_at) " +
+                        "VALUES ('aicon', '3594', '구 공지', 'https://example.org', '2026-12-01', 0, 10, 10)",
+                )
+                st.execute(
+                    "INSERT INTO outbox (board_id, notice_id, event, keyword, created_at) VALUES " +
+                        "('aicon', '3594', 'new', '', 10), ('aicon', '3594', 'new', '채용', 10), ('ic', '3594', 'new', '', 10)",
+                )
+            }
+        }
+        val db = Database.open(path)
+        val repository = NoticeRepository()
+        assertEquals("10", db.scalar("SELECT baseline_at FROM boards WHERE board_id = 'aicon'"))
+        assertEquals("1", db.scalar("SELECT count(*) FROM boards WHERE next_poll_at IS NULL AND backfill_cursor IS NULL"))
+        assertEquals("ic", db.scalar("SELECT board_id FROM outbox"))
+        assertEquals("1", db.scalar("SELECT count(*) FROM notices WHERE board_id = 'aicon'"))
+        assertEquals(emptyList(), db.read { repository.query(it, NoticeQuery(setOf("aicon"))).items })
     }
 
     @Test

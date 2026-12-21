@@ -7,10 +7,12 @@ import board.Fixtures
 import board.Notice
 import board.NoticeEvent
 import board.NoticeParsers
+import board.NoticeSource
 import board.pageUrl
 import db.BoardState
 import db.BoardStateRepository
 import db.KeywordRepository
+import db.NoticeQuery
 import db.NoticeRepository
 import db.OutboxRepository
 import db.StatsRepository
@@ -67,7 +69,7 @@ class CollectRunnerTest {
         http.routes[kwmediaFirst] = fixture(kwmedia, "kwmedia/detail.html")
     }
 
-    private fun fixture(board: Board, path: String) = FetchResult.Success(Fixtures.read(path, board.charset))
+    private fun fixture(board: Board, path: String): FetchResult.Success = FetchResult.Success(Fixtures.read(path, board.charset))
 
     private fun kst(y: Int, m: Int, d: Int, h: Int, min: Int): Instant = LocalDateTime.of(y, m, d, h, min).atZone(KST).toInstant()
 
@@ -193,50 +195,21 @@ class CollectRunnerTest {
     }
 
     @Test
-    fun `aicon 페이지의 학과 글이 이번 실행에서 처음 받은 글이면 멈추지 않고 다음 페이지까지 읽는다`() {
+    fun `학부 수집 실패와 무관하게 aicon에서 학부 글을 거르고 다음 페이지까지 읽는다`() {
         baseline()
-        val aicon = config.boards.first { it.boardId == "aicon" }
-        val departments = aicon.excludeIdsFrom
-        // aicon 1페이지는 고정 글 5건과 일반 글 5건이다. 일반 글을 모두 이번에 처음 올라온 글로 만든다.
-        val page1 = listOf("3603", "3599", "3597", "3596", "3594")
-        val page2 = listOf("3593", "3592", "3573", "3572", "3571", "3570", "3564", "3556", "3555", "3552")
-        val target = page2.first { it in stored("aicon") }
-        (departments + "aicon").forEach { forget(it, *page1.toTypedArray()) }
-        forget("aicon", target)
-        http.requested.clear()
-
+        val aicon = config.board("aicon")
+        val ic = config.board("ic")
+        val missing = listOf("3603", "3594", "3593", "3592")
+        forget("ic", *missing.toTypedArray())
+        http.routes[ic.pageUrl(1)] = FetchResult.Failure(503, "HTTP 503")
+        forget("aicon", "3616")
         run()
-        assertTrue(page1.any { id -> departments.any { id in stored(it) } }, "1페이지에 이번에 받은 학과 글이 있어야 한다")
+
         assertTrue(aicon.pageUrl(2) in http.requested)
-        assertTrue(target in stored("aicon"))
-    }
-
-    @Test
-    fun `aicon이 미뤄진 사이 다른 학과 게시판이 먼저 받은 글에서도 멈추지 않고 다음 페이지까지 읽는다`() {
-        baseline()
-        val aicon = config.boards.first { it.boardId == "aicon" }
-        val cs = config.board("cs")
-        val departments = aicon.excludeIdsFrom
-        val page1 = listOf("3603", "3599", "3597", "3596", "3594")
-        val page2 = listOf("3593", "3592", "3573", "3572", "3571", "3570", "3564", "3556", "3555", "3552")
-        val target = page2.first { it in stored("aicon") }
-        (departments + "aicon").forEach { forget(it, *page1.toTypedArray()) }
-        forget("aicon", target)
-
-        // T=60m: cs만 실패해 aicon이 미뤄지고, 다른 학과 게시판은 1페이지 학과 글을 먼저 저장한다.
-        http.routes[cs.pageUrl(1)] = FetchResult.Failure(503, "HTTP 503")
-        clock.now = clock.now.plusSeconds(60 * 60)
-        run(allDue = false)
-        assertTrue(page1.any { id -> (departments - "cs").any { id in stored(it) } }, "미뤄진 사이 다른 학과 게시판이 받은 글이 있어야 한다")
-        assertTrue(target !in stored("aicon"))
-
-        // T=120m: cs가 회복되어 aicon이 조회된다.
-        http.routes[cs.pageUrl(1)] = fixture(cs, "cs/page1.html")
-        http.requested.clear()
-        clock.now = clock.now.plusSeconds(60 * 60)
-        run(allDue = false)
-        assertTrue(aicon.pageUrl(2) in http.requested)
-        assertTrue(target in stored("aicon"))
+        assertTrue(stored("ic").intersect(missing.toSet()).isEmpty())
+        assertTrue(stored("aicon").intersect(missing.toSet()).isEmpty())
+        assertEquals(listOf("notice-aicon"), sender.sent.map { it.target })
+        assertEquals(0, boardState("aicon").consecutiveFailures)
     }
 
     @Test
@@ -249,43 +222,65 @@ class CollectRunnerTest {
     }
 
     @Test
-    fun `학과 게시판 하나가 실패하면 aicon은 조회하지 않고 그 학과 게시판의 다음 조회 시각까지 미룬다`() {
+    fun `기존 미확인 공지는 숨기고 알려진 학부 글의 대기열은 제거한다`() {
         baseline()
-        forget("aicon", "3616")
-        http.routes[config.board("cs").pageUrl(1)] = FetchResult.Failure(503, "HTTP 503")
-        clock.now = clock.now.plusSeconds(60 * 60)
-        run(allDue = false)
-        assertTrue(http.requested.none { it.startsWith(config.board("aicon").url) })
-        assertEquals(emptyList(), sender.sent)
-        assertEquals(1, boardState("cs").consecutiveFailures)
-        assertEquals(1, boardState("aicon").consecutiveFailures)
-        assertEquals(boardState("cs").nextPollAt, boardState("aicon").nextPollAt)
-        assertEquals(1, db.read { stats.snapshot(it) }.boards.getValue("aicon").failures)
+        val legacy = storedNotice("aicon", "3616").copy(source = null)
+        db.transaction { conn ->
+            notices.upsert(conn, listOf(legacy, legacy.copy(id = "3594"), legacy.copy(id = "1")), clock.now)
+            outbox.add(conn, "aicon", "3594", NoticeEvent.NEW, clock.now)
+            outbox.add(conn, "aicon", "3594", NoticeEvent.NEW, clock.now, keyword = "채용")
+            outbox.add(conn, "aicon", "1", NoticeEvent.NEW, clock.now)
+        }
+        fun visible() = db.read { notices.query(it, NoticeQuery(setOf("aicon"), limit = 100)) }.items.map { it.notice.id }
+        assertTrue(visible().intersect(setOf("3616", "3594", "1")).isEmpty())
 
-        val jittersBefore = jitters
-        clock.now = clock.now.plusSeconds(60)
-        run(allDue = false)
-        assertEquals(jittersBefore, jitters)
+        run()
+
+        assertTrue("3616" in visible())
+        assertTrue(visible().intersect(setOf("3594", "1")).isEmpty())
+        assertEquals(NoticeSource.DEPARTMENT, storedNotice("aicon", "3594").source)
+        assertEquals(emptyList(), pending())
+        assertEquals(emptyList(), sender.sent)
     }
 
     @Test
-    fun `학과 게시판 실패로 aicon을 3번 연속 미루면 한 번 경고하고 학과 게시판이 회복되면 함께 조회한다`() {
+    fun `aicon backfill은 깊은 페이지의 자체 공지만 다시 공개한다`() {
         baseline()
-        forget("aicon", "3616")
-        val cs = config.board("cs")
-        http.routes[cs.pageUrl(1)] = FetchResult.Failure(503, "HTTP 503")
-        clock.now = clock.now.plusSeconds(60 * 60)
-        repeat(4) {
-            run(allDue = false)
-            clock.now = maxOf(clock.now, boardState("aicon").nextPollAt!!)
+        backfillPagesPerRun = 1
+        val aicon = config.board("aicon")
+        val legacy = storedNotice("aicon", "3616").copy(id = "9999", source = null)
+        db.transaction { conn ->
+            notices.upsert(conn, listOf(legacy), clock.now)
+            boards.all(conn).values.forEach { state ->
+                val cursor = if (state.boardId == aicon.boardId) "-:6" else collect.Backfill.DONE
+                boards.save(conn, state.copy(backfillCursor = cursor))
+            }
         }
-        assertEquals(4, boardState("aicon").consecutiveFailures)
-        assertEquals(1, alerter.warnings.count { "인공지능융합대학" in it && "소프트웨어학부" in it }, "${alerter.warnings}")
+        val html = fixture(aicon, "aicon/page1.html").body.replace("no=3616", "no=9999")
+        http.routes[aicon.pageUrl(6)] = FetchResult.Success(html)
 
-        http.routes[cs.pageUrl(1)] = fixture(cs, "cs/page1.html")
         run(allDue = false)
-        assertEquals(0, boardState("aicon").consecutiveFailures)
-        assertEquals(listOf("notice-aicon"), sender.sent.map { it.target })
+
+        val visible = db.read { notices.query(it, NoticeQuery(setOf("aicon"))).items }.map { it.notice.id }
+        assertTrue("9999" in visible)
+        assertTrue("3594" !in stored("aicon"))
+        assertEquals(emptyList(), sender.sent)
+    }
+
+    @Test
+    fun `정보융합학부 고정 공지가 세 페이지를 채워도 네 번째 페이지의 일반 글을 수집한다`() {
+        baseline()
+        val ic = config.board("ic")
+        val pinned = fixture(ic, "ic/page2.html")
+        http.routes[ic.pageUrl(3)] = pinned
+        val html = pinned.body.replace("ico_nt", "ordinary")
+        val expected = NoticeParsers.create(ic).parse(html).first().id
+        forget("ic", expected)
+        http.routes[ic.pageUrl(4)] = FetchResult.Success(html)
+        run()
+
+        assertTrue(ic.pageUrl(4) in http.requested)
+        assertTrue(expected in stored("ic"))
     }
 
     @Test
@@ -668,7 +663,7 @@ class CollectRunnerTest {
         repeat(30) {
             http.requested.clear()
             run(allDue = false)
-            assertTrue(http.requested.count { it in backfillUrls } <= 5, "${http.requested}")
+            assertTrue(http.requested.count { it in backfillUrls } <= if (it == 0) 8 else 5, "${http.requested}")
             clock.now = clock.now.plusSeconds(60)
         }
 

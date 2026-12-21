@@ -30,14 +30,14 @@ class ScheduleTest {
     }
 
     @Test
-    fun `aicon을 조회할 때는 시각이 되지 않은 학과 게시판 4곳도 먼저 함께 조회한다`() {
+    fun `aicon 조회는 다음 조회 시각이 되지 않은 학부를 앞당기지 않는다`() {
         val states = boards.associate { state(it.boardId, later) } + state("aicon", now)
-        assertEquals(listOf("cni", "ce", "cs", "ic", "aicon"), due(states))
+        assertEquals(listOf("aicon"), due(states))
     }
 
     @Test
-    fun `backoff 중인 학과 게시판은 aicon 때문에 앞당겨 조회하지 않는다`() {
+    fun `학부가 backoff 중에도 aicon은 독립적으로 조회한다`() {
         val states = boards.associate { state(it.boardId, later) } + state("aicon", now) + state("cs", later, failures = 2)
-        assertEquals(listOf("cni", "ce", "ic", "aicon"), due(states))
+        assertEquals(listOf("aicon"), due(states))
     }
 }

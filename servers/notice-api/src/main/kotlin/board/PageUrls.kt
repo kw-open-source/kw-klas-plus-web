@@ -4,11 +4,16 @@ const val MAX_PAGES = 3
 const val MAX_PAGES_SORTED_BY_MODIFIED = 5
 const val BACKFILL_PAGES = 5
 
+private val Board.isAiconBoardFamily: Boolean get() = boardId == AICON_BOARD_ID || college == AICON_BOARD_ID
+
+val Board.backfillPages: Int get() = if (isAiconBoardFamily) 10 else BACKFILL_PAGES
+
 val Board.isSortedByModified: Boolean get() = type == BoardType.KW_MAIN
 
 val Board.maxPages: Int
     get() = when {
         isSinglePage -> 1
+        isAiconBoardFamily -> 5
         isSortedByModified -> MAX_PAGES_SORTED_BY_MODIFIED
         else -> MAX_PAGES
     }
@@ -16,7 +21,7 @@ val Board.maxPages: Int
 val Board.isSinglePage: Boolean get() = type == BoardType.WIX_RSS || type == BoardType.WIX_SITEMAP
 
 fun Board.pageUrl(page: Int, category: KwCategory? = null): String {
-    val last = if (isSinglePage) 1 else maxOf(maxPages, BACKFILL_PAGES)
+    val last = if (isSinglePage) 1 else maxOf(maxPages, backfillPages)
     require(page in 1..last) { "$boardId: 페이지 범위를 벗어났습니다: $page" }
     require(category == null || type == BoardType.KW_MAIN) { "$boardId: 카테고리 목록은 전체 공지에만 있습니다" }
     return when (type) {

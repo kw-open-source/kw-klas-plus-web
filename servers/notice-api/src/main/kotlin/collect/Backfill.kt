@@ -1,9 +1,11 @@
 package collect
 
-import board.BACKFILL_PAGES
+import board.AICON_BOARD_ID
 import board.Board
 import board.BoardType
 import board.KwCategory
+import board.MAX_PAGES
+import board.backfillPages
 import board.isSinglePage
 import board.maxPages
 
@@ -17,8 +19,10 @@ object Backfill {
 
     fun steps(board: Board): List<Step> = when {
         board.isSinglePage -> emptyList()
-        board.type == BoardType.KW_MAIN -> board.categories.flatMap { category -> (1..BACKFILL_PAGES).map { Step(category, it) } }
-        else -> (board.maxPages + 1..BACKFILL_PAGES).map { Step(null, it) }
+        board.type == BoardType.KW_MAIN -> board.categories.flatMap { category -> (1..board.backfillPages).map { Step(category, it) } }
+        board.boardId == AICON_BOARD_ID -> (1..board.backfillPages).map { Step(null, it) }
+        board.college == AICON_BOARD_ID -> (MAX_PAGES + 1..board.backfillPages).map { Step(null, it) }
+        else -> (board.maxPages + 1..board.backfillPages).map { Step(null, it) }
     }
 
     fun cursorWhenEmpty(board: Board): String? = if (steps(board).isEmpty()) DONE else null
