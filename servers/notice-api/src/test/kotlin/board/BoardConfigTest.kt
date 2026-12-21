@@ -18,7 +18,7 @@ class BoardConfigTest {
         assertEquals(28, config.boards.size)
         assertEquals(1, config.boards.count { it.kind == BoardKind.MAIN })
         assertEquals(setOf("aicon", "ei", "chss"), config.boards.filter { it.kind == BoardKind.COLLEGE }.map { it.boardId }.toSet())
-        assertEquals(listOf("ce", "cs", "ic", "cni"), config.board("aicon").excludeIdsFrom)
+        assertTrue(config.board("aicon").excludeIdsFrom.isEmpty())
         assertEquals("ei", config.board("ee").college)
         assertEquals("aicon", config.board("cni").college)
         assertEquals("x-windows-949", config.board("english").charset)

@@ -62,5 +62,11 @@ object Migrations {
             "CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)",
             "CREATE TABLE keywords (keyword TEXT PRIMARY KEY, last_registered_at INTEGER NOT NULL)",
         ),
+        listOf(
+            "ALTER TABLE notices ADD COLUMN source TEXT",
+            "DELETE FROM outbox WHERE board_id = 'aicon'",
+            "UPDATE boards SET next_poll_at = NULL, backfill_cursor = NULL WHERE board_id = 'aicon'",
+            "UPDATE boards SET backfill_cursor = NULL WHERE board_id IN ('ce', 'cs', 'ic', 'cni')",
+        ),
     )
 }

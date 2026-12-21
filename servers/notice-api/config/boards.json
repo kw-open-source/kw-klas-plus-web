@@ -145,13 +145,7 @@
       "type": "type-b",
       "url": "https://aicon.kw.ac.kr/administration/notice.php",
       "topic": "notice-aicon",
-      "siteType": "",
-      "excludeIdsFrom": [
-        "ce",
-        "cs",
-        "ic",
-        "cni"
-      ]
+      "siteType": ""
     },
     {
       "boardId": "cni",

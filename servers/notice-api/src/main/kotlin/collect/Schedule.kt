@@ -8,7 +8,7 @@ import java.time.Instant
 object Schedule {
     private val order = listOf(BoardKind.MAIN, BoardKind.DEPARTMENT, BoardKind.COLLEGE)
 
-    // aicon이 학과 글을 거르려면 같은 실행에서 학과 게시판을 먼저 조회해야 해서, 시각이 안 된 학과 게시판도 함께 조회한다.
+    // ID 제외 설정의 대상 학과 게시판도 같은 실행에서 먼저 조회한다.
     fun due(boards: List<Board>, states: Map<String, BoardState>, now: Instant): List<Board> {
         fun isDue(board: Board) = states[board.boardId]?.nextPollAt?.let { !now.isBefore(it) } ?: true
         fun inBackoff(board: Board) = states[board.boardId]?.let { it.consecutiveFailures > 0 && !isDue(board) } ?: false

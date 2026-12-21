@@ -8,6 +8,7 @@ import board.BoardConfig
 import board.BoardKind
 import board.BoardType
 import board.KwCategory
+import board.MAX_PAGES
 import board.Notice
 import board.NoticeEvent
 import board.detectsUpdates
@@ -82,7 +83,7 @@ class CollectRunner(
                 continue
             }
             val isBaseline = previous.baselineAt == null
-            // 학과 글은 aicon이 마지막으로 성공한 실행까지 받은 것만 멈춤 기준으로 쓴다. 그 뒤에 받은 글은 aicon이 아직 지나가지 않았다.
+            // ID 제외 설정을 쓰는 게시판은 마지막 성공까지 이미 본 학과 글만 멈춤 기준으로 쓴다.
             // 같은 초에 다시 실행되거나 시계가 뒤로 가도 이번 실행에서 받은 글은 넣지 않도록 상한을 now 직전으로 둔다.
             val seenByLastSuccess = if (excludeIds.isEmpty() || previous.lastSuccessAt == null) {
                 emptySet()
@@ -92,7 +93,17 @@ class CollectRunner(
             }
 
             val fetched = try {
-                walker.collect(board, isBaseline, seenByLastSuccess, stored = { ids -> storedNotices(board, ids) }) { page ->
+                walker.collect(
+                    board,
+                    isBaseline,
+                    seenByLastSuccess,
+                    onLimit = { limit ->
+                        if (limit > MAX_PAGES && board.type == BoardType.TYPE_B) {
+                            log("${board.boardId}: ${limit}페이지까지 기존 일반 글에 도달하지 못했습니다")
+                        }
+                    },
+                    stored = { ids -> storedNotices(board, ids).filterValues { it.hasVerifiedSource } },
+                ) { page ->
                     pages.fetchPage(board, page)
                 }
             } catch (e: FetchException) {
@@ -100,7 +111,17 @@ class CollectRunner(
                 continue
             }
             val known = db.read { notices.find(it, board.boardId, fetched.map { n -> n.id }) }.mapValues { it.value.notice }
-            val changes = detector.detect(fetched, known, isBaseline, now, excludeIds, detectUpdates = board.detectsUpdates)
+            val unverified = fetched.filterNot { it.hasVerifiedSource }
+            val changes = detector.detect(
+                fetched,
+                known,
+                isBaseline,
+                now,
+                excludeIds + unverified.map {
+                    it.id
+                },
+                detectUpdates = board.detectsUpdates,
+            )
             if (changes == null) {
                 recordFailure(board, previous, now, status = null, reason = "파싱 결과 0건", notable = true)
                 continue
@@ -121,6 +142,7 @@ class CollectRunner(
             val titled = fresh.associateBy { it.id }
             val toStore = changes.toStore.map { notice -> titled[notice.id] ?: keepStoredFields(board, notice, known[notice.id]) }
             db.transaction { conn ->
+                notices.hideUnverified(conn, board.boardId, unverified)
                 notices.upsert(conn, toStore, now)
                 // 고정 글은 일반 글보다 앞에 나오므로, 읽은 페이지에 일반 글이 있어야 고정 글을 모두 본 것이다.
                 // 고정 글이 페이지 칸을 차지하는 게시판은 고정 글이 많으면 다음 페이지로 넘어간다.
@@ -165,7 +187,6 @@ class CollectRunner(
         recorder.recordRunCompleted(clock.now())
     }
 
-    // aicon은 학과 게시판 backfill이 끝난 뒤에 해야 학과 글을 aicon 글로 저장하지 않는다.
     private fun backfillTargets(states: Map<String, BoardState>): List<Board> {
         if (backfillPagesPerRun <= 0) return emptyList()
         fun done(boardId: String) = states[boardId]?.backfillCursor == Backfill.DONE
@@ -194,10 +215,13 @@ class CollectRunner(
                 continue
             }
             val excludeIds = if (board.excludeIdsFrom.isEmpty()) emptySet() else db.read { notices.ids(it, board.excludeIdsFrom.toSet()) }
-            val known = db.read { notices.find(it, board.boardId, listed.map { n -> n.id }) }.keys
-            val toStore = detector.backfillable(listed, known, now, excludeIds)
+            val known = storedNotices(board, listed.map { it.id })
+            val unverified = listed.filterNot { it.hasVerifiedSource }
+            val toStore = detector.backfillable(listed, known.keys, now, excludeIds + unverified.map { it.id }) +
+                listed.filter { it.id !in excludeIds && it.hasVerifiedSource && known[it.id]?.hasVerifiedSource == false }
             state = state.copy(backfillCursor = Backfill.after(board, step, empty = listed.isEmpty()))
             db.transaction { conn ->
+                notices.hideUnverified(conn, board.boardId, unverified)
                 notices.upsert(conn, toStore, now)
                 boards.save(conn, state)
             }
@@ -231,7 +255,7 @@ class CollectRunner(
         return notice.copy(title = title)
     }
 
-    // 학과 게시판이 실패한 실행에서는 aicon 목록의 학과 글을 거를 수 없어 조회하지 않는다.
+    // ID 제외에 필요한 학과 게시판이 실패하면 해당 조회를 미룬다.
     // 매분 다시 시도하지 않도록 학과 게시판의 다음 조회 시각까지 미루고, 계속 미뤄지면 알 수 있게 실패로 센다.
     private suspend fun defer(board: Board, previous: BoardState, now: Instant, blockers: List<String>) {
         val states = db.read { boards.all(it) }
@@ -274,7 +298,7 @@ class CollectRunner(
             val board = config.boards.firstOrNull { it.boardId == first.boardId }
             val notice = first.notice
             val category: KwCategory? = notice?.category?.let { board?.categoryByName(it) }
-            if (board == null || notice == null || (board.kind == BoardKind.MAIN && category == null)) {
+            if (board == null || notice == null || !notice.hasVerifiedSource || (board.kind == BoardKind.MAIN && category == null)) {
                 db.transaction { outbox.remove(it, entries.map { e -> e.id }) }
                 continue
             }

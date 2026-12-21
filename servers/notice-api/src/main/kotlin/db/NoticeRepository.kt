@@ -1,6 +1,7 @@
 package db
 
 import board.Notice
+import board.NoticeSource
 import java.sql.Connection
 import java.sql.PreparedStatement
 import java.sql.ResultSet
@@ -59,24 +60,42 @@ class NoticeRepository {
         if (notices.isEmpty()) return
         val sql = """
             INSERT INTO notices (board_id, notice_id, title, url, category, author, posted_at, modified_at,
-                                 has_attachment, views, is_pinned, first_seen_at, last_seen_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                                 has_attachment, views, is_pinned, first_seen_at, last_seen_at, source)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT (board_id, notice_id) DO UPDATE SET
                 title = excluded.title, url = excluded.url, category = excluded.category, author = excluded.author,
                 posted_at = excluded.posted_at, modified_at = excluded.modified_at, has_attachment = excluded.has_attachment,
-                views = excluded.views, is_pinned = excluded.is_pinned, last_seen_at = excluded.last_seen_at
+                views = excluded.views, is_pinned = excluded.is_pinned, last_seen_at = excluded.last_seen_at, source = excluded.source
         """
         conn.prepareStatement(sql).use { st ->
             notices.forEach { n ->
                 st.bind(
                     listOf(
                         n.boardId, n.id, n.title, n.url, n.category, n.author, n.postedAt.toString(), n.modifiedAt?.toString(),
-                        n.hasAttachment, n.views, n.isPinned, now.epochSecond, now.epochSecond,
+                        n.hasAttachment, n.views, n.isPinned, now.epochSecond, now.epochSecond, n.source?.name,
                     ),
                 )
                 st.addBatch()
             }
             st.executeBatch()
+        }
+    }
+
+    fun hideUnverified(conn: Connection, boardId: String, rejected: List<Notice>) {
+        if (rejected.isEmpty()) return
+        val ids = rejected.map { it.id }
+        val scope = "board_id = ? AND notice_id IN (${placeholders(ids.size)})"
+        val args = listOf(boardId) + ids
+        conn.prepareStatement("UPDATE notices SET source = ? WHERE board_id = ? AND notice_id = ?").use { st ->
+            rejected.forEach {
+                st.bind(listOf((it.source ?: NoticeSource.UNKNOWN).name, boardId, it.id))
+                st.addBatch()
+            }
+            st.executeBatch()
+        }
+        conn.prepareStatement("DELETE FROM outbox WHERE $scope").use { st ->
+            st.bind(args)
+            st.executeUpdate()
         }
     }
 
@@ -107,7 +126,7 @@ class NoticeRepository {
     fun query(conn: Connection, query: NoticeQuery): NoticePage {
         if (query.boards.isEmpty() || query.categories?.isEmpty() == true) return NoticePage(emptyList(), null)
         val pinned = if (query.pinnedFirst) "is_pinned" else "0"
-        val where = mutableListOf("board_id IN (${placeholders(query.boards.size)})")
+        val where = mutableListOf("board_id IN (${placeholders(query.boards.size)})", VISIBLE_SOURCE)
         val args = mutableListOf<Any?>()
         args.addAll(query.boards)
         query.categories?.let {
@@ -141,7 +160,7 @@ class NoticeRepository {
     fun providedFields(conn: Connection): Map<String, ProvidedFields> {
         val sql = """
             SELECT board_id, max(author IS NOT NULL), max(modified_at IS NOT NULL), max(has_attachment IS NOT NULL), max(views IS NOT NULL)
-            FROM notices GROUP BY board_id
+            FROM notices WHERE $VISIBLE_SOURCE GROUP BY board_id
         """
         return conn.prepareStatement(sql).use { st ->
             st.executeQuery().use { rs ->
@@ -177,11 +196,16 @@ class NoticeRepository {
             author = getString("author"),
             modifiedAt = getString("modified_at")?.let(LocalDate::parse),
             hasAttachment = getObject("has_attachment")?.let { getInt("has_attachment") == 1 },
+            source = getString("source")?.let(NoticeSource::valueOf),
             views = getObject("views")?.let { getInt("views") },
         ),
         firstSeenAt = Instant.ofEpochSecond(getLong("first_seen_at")),
         lastSeenAt = Instant.ofEpochSecond(getLong("last_seen_at")),
     )
+
+    private companion object {
+        const val VISIBLE_SOURCE = "(board_id <> 'aicon' OR source = 'COLLEGE')"
+    }
 
     private fun ResultSet.cursor() =
         Cursor(getInt("pin_key"), getString("sort_date"), getString("posted_at"), getString("board_id"), getString("notice_id"))

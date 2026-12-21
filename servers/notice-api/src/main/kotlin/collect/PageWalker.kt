@@ -11,16 +11,19 @@ class PageWalker {
         board: Board,
         isBaseline: Boolean,
         seenElsewhere: Set<String> = emptySet(),
+        onLimit: (Int) -> Unit = {},
         stored: (ids: List<String>) -> Map<String, Notice>,
         fetchPage: suspend (page: Int) -> List<Notice>,
     ): List<Notice> {
         val collected = mutableListOf<Notice>()
         for (page in 1..board.maxPages) {
             val notices = fetchPage(page)
-            if (notices.isEmpty()) break
+            if (notices.isEmpty()) return collected.mergeDuplicates()
             collected += notices
-            if (!isBaseline && reachedKnown(board, notices.filterNot { it.isPinned }, seenElsewhere, stored)) break
+            val normal = notices.filter { !it.isPinned && it.hasVerifiedSource }
+            if (!isBaseline && reachedKnown(board, normal, seenElsewhere, stored)) return collected.mergeDuplicates()
         }
+        if (!isBaseline) onLimit(board.maxPages)
         return collected.mergeDuplicates()
     }
 
