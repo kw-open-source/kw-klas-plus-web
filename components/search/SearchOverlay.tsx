@@ -128,7 +128,9 @@ export default function SearchOverlay({ closing = false, query, setQuery, onInpu
                 <button id="search-tab" type="button" role="tab" tabIndex={mode === 'search' ? 0 : -1} aria-selected={mode === 'search'} aria-controls="search-panel" onClick={() => switchMode('search')}><IonIcon name="search-outline" aria-hidden="true" />검색</button>
                 <button id="agent-tab" type="button" role="tab" tabIndex={mode === 'agent' ? 0 : -1} aria-selected={mode === 'agent'} aria-controls="agent-panel" onClick={() => switchMode('agent')}><img
                     src="/icons/ai-chatbot-animated.svg"
-                    className="ai-chatbot-icon"
+                    className={styles.agentIcon}
+                    width={24}
+                    height={24}
                     alt=""
                     aria-hidden="true"
                 />에이전트</button>

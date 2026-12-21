@@ -81,3 +81,11 @@ test('1500ms idle starts one remote search, Enter prevents a duplicate, and edge
         assert.equal(closes, 1);
     });
 });
+
+test('Agent tab icon keeps a 24px size even when no stylesheet sizes it', async () => {
+    await render({}, async () => {
+        const icon = document.querySelector('#agent-tab img');
+        assert.equal(icon.getAttribute('width'), '24');
+        assert.equal(icon.getAttribute('height'), '24');
+    });
+});
