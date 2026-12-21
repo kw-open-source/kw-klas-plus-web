@@ -5,6 +5,15 @@ type NotificationBridge = Pick<NativeBridgeMethods, 'getNotificationCapabilities
     isAvailable(methodName?: string): boolean;
 };
 
+export async function supportsNoticeSettings(bridge: NotificationBridge = KlasNativeBridge) {
+    if (!bridge.isAvailable('getNotificationCapabilities')) return false;
+    try {
+        const cap = await bridge.getNotificationCapabilities();
+        return cap?.available === true && cap.schemaVersion === 1 &&
+            Array.isArray(cap.supportedMethods) && cap.supportedMethods.includes('openNoticeNotificationSettings');
+    } catch { return false; }
+}
+
 export async function supportsDeadlineNotificationSettings(bridge: NotificationBridge = KlasNativeBridge) {
     if (!bridge.isAvailable('getNotificationCapabilities')) return false;
     try {

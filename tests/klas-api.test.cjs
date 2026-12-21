@@ -322,6 +322,40 @@ test('board pagination loads once and ignores stale list and attachment response
     assert.equal(document.body.textContent, 'two');
 });
 
+test('feed notices request only the school board and map the notice API fields', async t => {
+    app(t, 'AndroidApp_v38');
+    const { loadFeedNotices } = source('lib/noticeApi.ts');
+    const signal = new AbortController().signal;
+    const item = { boardId: 'kw', title: '안내', url: 'https://www.kw.ac.kr/ko/life/notice.jsp?DUID=1', postedAt: '2026-12-01', author: '학사팀' };
+    const mock = t.mock.method(globalThis, 'fetch', async () => Response.json({ items: [item] }));
+    for (const category of ['', 'academic']) {
+        assert.deepEqual(await loadFeedNotices(category, signal), [
+            { title: item.title, link: item.url, createdDate: item.postedAt, author: item.author }
+        ]);
+        const [url, options] = mock.mock.calls.at(-1).arguments;
+        const { pathname, searchParams } = new URL(url, 'https://klasplus.yuntae.in');
+        assert.equal(pathname, '/api/notices');
+        assert.deepEqual(Object.fromEntries(searchParams), {
+            boards: 'kw', pinned: 'first', limit: '6', ...(category ? { category } : {})
+        });
+        assert.equal(options.credentials, 'omit');
+        assert.equal(options.signal, signal);
+    }
+    assert.equal(mock.mock.callCount(), 2);
+});
+
+test('demo feed notices use only the native fixture', async t => {
+    app(t, 'iOSApp_v10');
+    window.__klasDemoSession = { version: 1 };
+    const { loadFeedNotices } = source('lib/noticeApi.ts', { [path.join(repo, 'lib/klas/nativeTransport.ts')]: {
+        nativeKlasRequest: async endpoint => {
+            assert.equal(endpoint, '/demo/PublicNotices.do');
+            return [{ title: '데모 학사 안내' }];
+        }
+    } });
+    assert.deepEqual(await loadFeedNotices('academic', new AbortController().signal), [{ title: '데모 학사 안내' }]);
+});
+
 test('timetable PNG is handed to the native host once without putting file data in the bridge message', async t => {
     app(t, 'AndroidApp_v38');
     navigator.canShare = () => true;

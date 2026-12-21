@@ -13,7 +13,7 @@ import NativeAccessGate from '../components/common/NativeAccessGate';
 import { isNativeFeatureCompatible } from '../lib/core/nativeApp';
 import { installFloatingBack, resetFloatingBack } from '../lib/core/floatingBack';
 import HomeTabTransition from '../components/common/HomeTabTransition';
-import { HOME_TABS, HOME_TABS_BY_PATH, HOME_TAB_ROUTES } from '../lib/core/homeTabs';
+import { HOME_TABS, getHomeTab, HOME_TAB_ROUTES } from '../lib/core/homeTabs';
 
 const READING_ROUTES = new Set([
   '/boardView',
@@ -47,7 +47,7 @@ const getShellClassName = (pathname: string) => {
 
 function MyApp({ Component, pageProps }: AppProps) {
   const router = useRouter();
-  const homeTab = HOME_TABS_BY_PATH.get(router.pathname);
+  const homeTab = getHomeTab(router.pathname);
   const [nativeReady, setNativeReady] = useState(false);
   const handleNativeReady = useCallback(() => setNativeReady(true), []);
   useEffect(() => {
@@ -73,7 +73,7 @@ function MyApp({ Component, pageProps }: AppProps) {
         return true;
       }
       const destination = HOME_TABS.find(({ key }) => key === tab);
-      if (!destination) return false;
+      if (!destination || !getHomeTab(destination.href)) return false;
       router.push(destination.href).catch((error) => {
         console.error('Failed to navigate to the native tab:', error);
       });
@@ -110,7 +110,7 @@ function MyApp({ Component, pageProps }: AppProps) {
       }
 
       const path = url.split(/[?#]/, 1)[0];
-      const tab = HOME_TABS_BY_PATH.get(path);
+      const tab = getHomeTab(path);
       if (tab && isNativeFeatureCompatible('klasApi') && KlasNativeBridge.isAvailable('changeTab')) {
         try {
           Promise.resolve(KlasNativeBridge.changeTab(tab)).catch((error) => {

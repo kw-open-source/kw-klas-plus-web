@@ -1,8 +1,9 @@
 import styles from './CampusMapSheet.module.css';
 import type { ReactNode, TouchEvent } from 'react';
 import KlasNativeBridge from '../../lib/core/klasNativeBridge';
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import dynamic from 'next/dynamic';
+import { useNativeBottomSheet } from '../../lib/core/useNativeBottomSheet';
 import BottomSheet from './BottomSheet';
 import { getBuildingLabel, resolveBuildingMapUrl } from './campusMapData';
 
@@ -66,26 +67,13 @@ const openExternalMap = (mapUrl: string | null) => {
     }
 };
 
-function notifyNativeBottomSheet(method: 'openWebViewBottomSheet' | 'closeWebViewBottomSheet') {
-    try {
-        if (KlasNativeBridge.isAvailable(method)) {
-            Promise.resolve(KlasNativeBridge[method]()).catch(() => {});
-        }
-    } catch {
-        // The web sheet can still close even if the native bridge is unavailable.
-    }
-}
-
 const stopPropagation = (event: TouchEvent) => event.stopPropagation();
 
 export default function CampusMapSheet({ open, buildingName, onClose }: { open: boolean; buildingName?: string | null; onClose: () => void }) {
     const [selectedId, setSelectedId] = useState(buildingName || null);
     const [mapError, setMapError] = useState(false);
     const [retryKey, setRetryKey] = useState(0);
-    const wasOpenRef = useRef(false);
-    const prevCloseHandlerRef = useRef<Window['closeWebViewBottomSheet']>(undefined);
-    const onCloseRef = useRef(onClose);
-    onCloseRef.current = onClose;
+    useNativeBottomSheet(open, onClose);
 
     useEffect(() => {
         if (open) {
@@ -94,25 +82,6 @@ export default function CampusMapSheet({ open, buildingName, onClose }: { open: 
             if (mapError) setMapError(false);
         }
     }, [open, buildingName]);
-
-    useEffect(() => {
-        if (!open || wasOpenRef.current) return;
-
-        wasOpenRef.current = true;
-        prevCloseHandlerRef.current = window.closeWebViewBottomSheet;
-        window.closeWebViewBottomSheet = () => { onCloseRef.current?.(); };
-        notifyNativeBottomSheet('openWebViewBottomSheet');
-
-        return () => {
-            wasOpenRef.current = false;
-            if (prevCloseHandlerRef.current === undefined) {
-                delete window.closeWebViewBottomSheet;
-            } else {
-                window.closeWebViewBottomSheet = prevCloseHandlerRef.current;
-            }
-            notifyNativeBottomSheet('closeWebViewBottomSheet');
-        };
-    }, [open]);
 
     const handleMapError = useCallback(() => {
         setMapError(true);

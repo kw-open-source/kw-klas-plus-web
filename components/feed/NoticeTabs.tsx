@@ -1,10 +1,11 @@
+import type { FeedNoticeCategory } from '../../lib/noticeApi';
 import styles from './NoticeTabs.module.css';
 const tabs = [
     { id: "", label: "전체" },
-    { id: "1", label: "학사" }
-];
+    { id: "academic", label: "학사" }
+] as const;
 
-function NoticeTabs({ activeTab, onTabChange }: { activeTab: string; onTabChange: (id: string) => void }) {
+function NoticeTabs({ activeTab, onTabChange }: { activeTab: FeedNoticeCategory; onTabChange: (id: FeedNoticeCategory) => void }) {
     return (
         <div className={`tw:top-[10px] tw:right-[10px] ${styles.tabs}`}>
             {tabs.map((tab) => (

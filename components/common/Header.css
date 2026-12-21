@@ -53,19 +53,19 @@
 }
 
 .app-header-actions button {
-  width: fit-content;
-  padding: 8px;
-}
-
-.app-header-changelog {
   position: relative;
-  margin-inline-end: 0.3rem;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  padding: 0;
 }
 
 .app-header-changelog-dot {
   position: absolute;
-  inset-block-start: 4px;
-  inset-inline-end: 3px;
+  inset-block-start: 3px;
+  inset-inline-end: 4px;
   width: 8px;
   height: 8px;
   border-radius: 50%;
@@ -83,12 +83,6 @@
 }
 
 .app-header-action-icon {
-    font-size: 20px;
-    color: var(--text-color);
-    position: relative;
-    top: 2px;
-}
-
-button.app-header-action {
-    width: fit-content;
+  font-size: 20px;
+  color: var(--text-color);
 }

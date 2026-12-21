@@ -1,5 +1,6 @@
 import styles from '../components/feed/FeedPage.module.css';
 import type { Advisor, CafeteriaData, SchoolNotice } from '../lib/feedTypes';
+import { loadFeedNotices, type FeedNoticeCategory } from '../lib/noticeApi';
 import type { AcademicProfile } from '../lib/profile/types';
 
 declare global {
@@ -21,6 +22,8 @@ import LectureNotices from '../components/lecture/lectureNotices';
 import Spacer from '../components/common/spacer';
 import toast, { Toaster } from 'react-hot-toast';
 import { KLAS } from '../lib/core/klas';
+import { getHomeTab } from '../lib/core/homeTabs';
+import { isDemoSession } from '../lib/core/demoSession';
 import Header from '../components/common/header';
 import { useTimetableStatus } from '../lib/timetable/useTimetableStatus';
 import { useDeadlines } from '../lib/calendar/useDeadlines';
@@ -94,7 +97,7 @@ export default function Feed() {
   const [kwNoticeError, setKwNoticeError] = useState(false);
   const noticeRequestIdRef = useRef(0);
   const [advisor, setAdvisor] = useState<Advisor | null>(null);
-  const [kwNoticeTab, setKwNoticeTab] = useState("");
+  const [kwNoticeTab, setKwNoticeTab] = useState<FeedNoticeCategory>('');
   const [mapSheetOpen, setMapSheetOpen] = useState(false);
   const [selectedBuilding, setSelectedBuilding] = useState<string | null>(null);
   const feedInitialContentReady = !cafeteriaLoading && !kwNoticeLoading;
@@ -258,8 +261,6 @@ export default function Feed() {
   }, []);
 
   useEffect(() => {
-    if (kwNoticeTab == null) return;
-
     const requestId = ++noticeRequestIdRef.current;
     const controller = new AbortController();
     setKWNotice(null);
@@ -268,10 +269,7 @@ export default function Feed() {
 
     const loadNotices = async () => {
       try {
-        const response = await fetch('/api/crawler/kwNotice?srCategoryId=' + encodeURIComponent(kwNoticeTab), { signal: controller.signal });
-        if (!response.ok) throw new Error(`School notice request failed (${response.status})`);
-        const data = await response.json();
-        if (!Array.isArray(data)) throw new Error('Invalid school notice data');
+        const data = await loadFeedNotices(kwNoticeTab, controller.signal);
         if (controller.signal.aborted || requestId !== noticeRequestIdRef.current) return;
 
         setKWNotice(data.filter(isValidNoticeRow));
@@ -366,7 +364,11 @@ export default function Feed() {
                 title={
                   <span
                     className={styles.cardTitle}
-                    onClick={() => KlasNativeBridge.openPage('https://www.kw.ac.kr/ko/life/notice.jsp?srCategoryId=&mode=list&searchKey=1&searchVal=')}
+                    onClick={() => {
+                      if (isDemoSession()) return KlasNativeBridge.openPage('https://www.kw.ac.kr/ko/life/notice.jsp');
+                      if (getHomeTab('/notice')) return router.push('/notice');
+                      return KlasNativeBridge.openPage(new URL('/notice', window.location.origin).href);
+                    }}
                  >
                     학교 공지사항 <IonIcon name="chevron-forward" />
                   </span>

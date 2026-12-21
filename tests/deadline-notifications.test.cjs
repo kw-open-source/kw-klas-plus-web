@@ -44,15 +44,16 @@ test('read and toggle use exact no-argument / boolean wire contract and validate
 });
 test('all notification methods forbid legacy fallback while existing methods retain it', async () => {
     let calls = 0;
-    const legacy = Object.fromEntries(methods.map(method => [method, () => { calls++; }]));
+    const notificationMethods = [...methods, 'openNoticeNotificationSettings', 'openNoticeSettings'];
+    const legacy = Object.fromEntries(notificationMethods.map(method => [method, () => { calls++; }]));
     legacy.openPage = () => { calls++; return 'legacy'; };
     environment(undefined, legacy);
     const adapter = new KlasNativeBridgeAdapter();
-    for (const method of methods) { assert.equal(adapter.isAvailable(method), false); assert.throws(() => adapter.invoke(method)); }
+    for (const method of notificationMethods) { assert.equal(adapter.isAvailable(method), false); assert.throws(() => adapter.invoke(method)); }
     assert.equal(calls, 0); assert.equal(adapter.invoke('openPage'), 'legacy');
     const native = { postMessage: payload => { const req = JSON.parse(payload); queueMicrotask(() => native.onmessage({ data: { version: 1, id: req.id, ok: false, error: { code: 'UNKNOWN_METHOD' } } })); } };
     environment(native, legacy);
-    for (const method of methods) await assert.rejects(adapter.invoke(method), /UNKNOWN_METHOD/);
+    for (const method of notificationMethods) await assert.rejects(adapter.invoke(method), /UNKNOWN_METHOD/);
     assert.equal(calls, 1); assert.equal(await adapter.invoke('openPage'), 'legacy'); assert.equal(calls, 2);
 });
 async function render(api, action) {
@@ -131,4 +132,58 @@ test('recheck resumes polling after the permission wait times out', async () => 
             window.clearInterval = originalClear;
         }
     });
+});
+
+test('notice settings need an explicit native capability', async () => {
+    const check = supportedMethods => settings.supportsNoticeSettings({
+        isAvailable: () => true,
+        getNotificationCapabilities: async () => ({ available: true, schemaVersion: 1, supportedMethods }),
+    });
+    assert.equal(await check(methods), false);
+    assert.equal(await check([...methods, 'openNoticeNotificationSettings']), true);
+    assert.equal(await settings.supportsNoticeSettings({ isAvailable: () => false }), false);
+});
+
+test('notice settings sends no arguments over bridge v1', async () => {
+    const native = { postMessage(payload) {
+        const request = JSON.parse(payload);
+        assert.equal(request.version, 1);
+        assert.equal(request.method, 'openNoticeNotificationSettings');
+        assert.deepEqual(request.arguments, []);
+        queueMicrotask(() => native.onmessage({ data: { version: 1, id: request.id, ok: true, result: null } }));
+    } };
+    environment(native);
+    await new KlasNativeBridgeAdapter().invoke('openNoticeNotificationSettings');
+});
+
+test('notice tab starts at Android 38 and iOS 10', () => {
+    const { getHomeTab } = source('lib/core/homeTabs.ts');
+    const original = Object.getOwnPropertyDescriptor(global, 'navigator');
+    try {
+        for (const [userAgent, enabled] of [
+            ['AndroidApp_v37', false], ['AndroidApp_v38', true],
+            ['iOSApp_v9', false], ['iOSApp_v10', true], ['', false],
+        ]) {
+            Object.defineProperty(global, 'navigator', { configurable: true, value: { userAgent } });
+            assert.equal(getHomeTab('/notice'), enabled ? 'notice' : undefined);
+            assert.equal(getHomeTab('/feed'), 'feed');
+        }
+    } finally {
+        if (original) Object.defineProperty(global, 'navigator', original);
+        else delete global.navigator;
+    }
+});
+
+test('home notice settings forwards one keyword or an empty string', async () => {
+    const calls = [];
+    const native = { postMessage(payload) {
+        const request = JSON.parse(payload);
+        calls.push([request.method, request.arguments]);
+        queueMicrotask(() => native.onmessage({ data: { version: 1, id: request.id, ok: true } }));
+    } };
+    environment(native);
+    const adapter = new KlasNativeBridgeAdapter();
+    await adapter.invoke('openNoticeSettings', '');
+    await adapter.invoke('openNoticeSettings', '장학');
+    assert.deepEqual(calls, [['openNoticeSettings', ['']], ['openNoticeSettings', ['장학']]]);
 });
