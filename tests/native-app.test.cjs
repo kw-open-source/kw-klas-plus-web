@@ -55,3 +55,37 @@ test('floating back reserves the header only for a supported iOS document', () =
   assert.deepEqual(open('iOSApp_v9', '/lectureHome', '/lectureHome', false), [null, undefined]);
   assert.deepEqual(open('iOSApp_v9', '/lectureHome', '/lectureHome', true, ''), [null, undefined]);
 });
+
+test('combined schedule starts with the native four-tab layout', () => {
+  const { isNativeFeatureCompatible } = loadCore('nativeApp.ts');
+  for (const [platform, version] of [['android', 38], ['ios', 10]]) {
+    assert.equal(isNativeFeatureCompatible('schedule', { platform, version }), true);
+    assert.equal(isNativeFeatureCompatible('timetablePreview', { platform, version: version - 1 }), false);
+    assert.equal(isNativeFeatureCompatible('timetablePreview', { platform, version }), true);
+    assert.equal(isNativeFeatureCompatible('schedule', { platform, version: version - 1 }), false);
+  }
+});
+
+test('widget mode overrides the saved schedule mode and normal opens restore it', t => {
+  const { initialScheduleMode } = loadCore('../timetable/scheduleMode.ts');
+  const original = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  const oldWindow = globalThis.window;
+  t.after(() => {
+    if (original) Object.defineProperty(globalThis, 'localStorage', original);
+    else delete globalThis.localStorage;
+    if (oldWindow) globalThis.window = oldWindow;
+    else delete globalThis.window;
+  });
+  let saved = 'calendar';
+  globalThis.window = { location: { search: '' } };
+  Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: { getItem: () => saved } });
+  assert.equal(initialScheduleMode(), 'calendar');
+  window.location.search = '?yearHakgi=2026,2&mode=timetable';
+  assert.equal(initialScheduleMode(), 'timetable');
+  saved = 'timetable';
+  window.location.search = '?mode=calendar';
+  assert.equal(initialScheduleMode(), 'calendar');
+  window.location.search = '';
+  localStorage.getItem = () => { throw new Error('unavailable'); };
+  assert.equal(initialScheduleMode(), 'timetable');
+});

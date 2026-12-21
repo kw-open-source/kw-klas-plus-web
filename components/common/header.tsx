@@ -22,6 +22,7 @@ interface HeaderBarProps {
     title?: ReactNode;
     titleRef?: Ref<HTMLDivElement>;
     inactive?: boolean;
+    schedule?: boolean;
 }
 
 const RELEASED_CHANNEL_ID = "b8696cec-f681-43a8-9baa-d5737483003e";
@@ -93,18 +94,18 @@ function ChangelogAction() {
     );
 }
 
-export function HeaderBar({ title, titleRef, inactive = false }: HeaderBarProps) {
+export function HeaderBar({ schedule, title, titleRef, inactive = false }: HeaderBarProps) {
     const search = useSearch();
     return (
         <>
             <Toaster position="bottom-center" />
-            <div className="app-header" hidden={inactive}>
+            <div className="app-header" data-schedule={schedule || undefined} hidden={inactive}>
                 <div className="app-header-inner">
                     <div ref={titleRef} className="app-header-title" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>
                         {title}
                     </div>
                     <div className="app-header-actions">
-                        <ChangelogAction />
+                        {!schedule && <ChangelogAction />}
 
                         {search?.enabled && (
                             <button

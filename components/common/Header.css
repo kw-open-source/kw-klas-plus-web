@@ -33,7 +33,15 @@
 }
 
 .app-header-spacer {
-  height: 75px !important;
+  height: var(--app-header-content-offset, 75px) !important;
+}
+
+.app-header[data-schedule] .app-header-inner {
+  pointer-events: none;
+}
+
+.app-header[data-schedule] :is(.app-header-title, .app-header-actions) {
+  pointer-events: auto;
 }
 
 .app-header-actions {

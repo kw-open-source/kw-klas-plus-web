@@ -1,14 +1,15 @@
 import type { CalendarEvent, CalendarEventInput, CalendarSlot, KlasCalendarEvent } from './types';
 import { hasKlasSession } from '../core/nativeApp';
 import KlasNativeBridge from '../core/klasNativeBridge';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import moment from 'moment';
 import { KLAS } from '../core/klas';
 import { formatCalendarEvents, getEventsForDate, getDefaultSelectedDate } from './calendarUtils';
 import { saveCalendarEvent, deleteCalendarEvent, formatEventForForm } from './calendarActions';
 
-export function useCalendar() {
+export function useCalendar(integrated = false) {
     const [token, setToken] = useState<string | null>(null);
+    const request = useRef<AbortController | null>(null);
     const [isLoading, setIsLoading] = useState(true);
     const [events, setEvents] = useState<CalendarEvent[]>([]);
     const [selectedDate, setSelectedDate] = useState(moment().toDate());
@@ -40,17 +41,22 @@ export function useCalendar() {
             setIsDaySheetOpen(false);
         };
 
-        try { KlasNativeBridge.completePageLoad() } catch (error) { console.log('not app') }
+        if (!integrated) {
+            try { KlasNativeBridge.completePageLoad(); } catch { /* No native host. */ }
+        }
 
         return () => {
             window.receiveToken = undefined;
             window.closeWebViewBottomSheet = undefined;
         };
-    }, []);
+    }, [integrated]);
 
     useEffect(() => {
         if (!hasKlasSession(token)) return;
-        fetchEvents();
+        void fetchEvents().catch(error => {
+            if (error.name !== 'AbortError') console.error('Failed to fetch events:', error);
+        });
+        return () => request.current?.abort();
     }, [token, currentMonth]);
 
     // 월 변경시 선택된 날짜 초기화 (오늘 날짜 또는 해당 월 1일)
@@ -77,26 +83,22 @@ export function useCalendar() {
         setSelectedDayEvents(filteredEvents);
     };
 
-    const fetchEvents = () => {
-        return new Promise<CalendarEvent[]>((resolve, reject) => {
-            setIsLoading(true);
-            const monthStart = currentMonth.clone().startOf('month');
-            const monthEnd = currentMonth.clone().endOf('month');
-
-            KLAS<KlasCalendarEvent[]>("https://klas.kw.ac.kr/std/ads/admst/MySchdulMonthTableList.do", token, {
-                start: monthStart.format('YYYY-MM-DD'),
-                end: monthEnd.format('YYYY-MM-DD'),
-            }).then(data => {
-                const formattedEvents = formatCalendarEvents(data);
-                setEvents(formattedEvents);
-                setIsLoading(false);
-                resolve(formattedEvents);
-            }).catch(error => {
-                console.error('Failed to fetch events:', error);
-                setIsLoading(false);
-                reject(error);
-            });
-        });
+    const fetchEvents = async () => {
+        request.current?.abort();
+        const controller = new AbortController();
+        request.current = controller;
+        setIsLoading(true);
+        try {
+            const data = await KLAS<KlasCalendarEvent[]>("https://klas.kw.ac.kr/std/ads/admst/MySchdulMonthTableList.do", token, {
+                start: currentMonth.clone().startOf('month').format('YYYY-MM-DD'),
+                end: currentMonth.clone().endOf('month').format('YYYY-MM-DD'),
+            }, { signal: controller.signal });
+            const formatted = formatCalendarEvents(data);
+            if (!controller.signal.aborted) setEvents(formatted);
+            return formatted;
+        } finally {
+            if (!controller.signal.aborted) setIsLoading(false);
+        }
     };
 
     const handleSlotSelect = (slotInfo: CalendarSlot) => {

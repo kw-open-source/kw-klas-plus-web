@@ -34,7 +34,7 @@ const getNativeBridge = () => {
     return typeof bridge?.postMessage === 'function' ? bridge : undefined;
 };
 
-const NATIVE_ONLY_METHODS = new Set(['requestKlasApi', 'readKlasApiChunk', 'cancelKlasApi', 'getNotificationCapabilities', 'openDeadlineNotificationSettings', 'getDeadlineNotificationState', 'setDeadlineNotificationsEnabled', 'requestSearchData', 'setSearchOverlayOpen', 'openSearchBoard', 'openSearchAgent', 'takeSearchContext']);
+const NATIVE_ONLY_METHODS = new Set(['requestKlasApi', 'readKlasApiChunk', 'cancelKlasApi', 'getNotificationCapabilities', 'shareTimetableImage', 'openDeadlineNotificationSettings', 'getDeadlineNotificationState', 'setDeadlineNotificationsEnabled', 'requestSearchData', 'setSearchOverlayOpen', 'openSearchBoard', 'openSearchAgent', 'takeSearchContext']);
 const BRIDGE_VERSION = 1;
 const RESPONSE_TIMEOUT_MS = 15_000;
 

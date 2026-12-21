@@ -66,6 +66,7 @@ export interface NativeBridgeMethods {
     readKlasApiChunk(id: string, index: string): Promise<string | KlasTransportError>;
     cancelKlasApi(id: string): Promise<void>;
     getNotificationCapabilities(): Promise<DeadlineNotificationCapabilities | null>;
+    shareTimetableImage(): Promise<unknown>;
     openDeadlineNotificationSettings(): Promise<unknown>;
     getDeadlineNotificationState(): Promise<DeadlineNotificationState | null>;
     setDeadlineNotificationsEnabled(enabled: boolean): Promise<DeadlineNotificationState | null>;
@@ -91,6 +92,7 @@ declare global {
         klasNativeNavigate?: (tab: string) => boolean;
         closeWebViewBottomSheet?: () => void;
         receiveIdCardQRValue?: (library: string | null, idCard: string | null) => void;
+        klasTakeTimetableImage?: () => string;
         receiveTimetableData?: (payload: string) => void;
         updateYearHakgiBtnText?: (label: string) => void;
         onBiometricSettingChanged?: (enabled: boolean) => void;

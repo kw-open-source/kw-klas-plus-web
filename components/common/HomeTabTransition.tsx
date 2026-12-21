@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Ssgoi, spring } from '@ssgoi/react';
 import { slide } from '@ssgoi/react/view-transitions';
 import { useMemo, useState, useSyncExternalStore } from 'react';
+import { isNativeFeatureCompatible } from '../../lib/core/nativeApp';
 import BottomNav from './bottomNav';
 import HomeTabHeaderContext from './HomeTabHeaderContext';
 import { HeaderBar } from './header';
@@ -50,7 +51,7 @@ export default function HomeTabTransition({ pathname, paths, children }: HomeTab
                     </Ssgoi>
                 </div>
             </HomeTabHeaderContext.Provider>
-            <HeaderBar titleRef={setTitleHost} inactive={pathname === CALENDAR_PATH} />
+            <HeaderBar schedule={pathname === '/timetableTab' && isNativeFeatureCompatible('schedule')} titleRef={setTitleHost} inactive={pathname === CALENDAR_PATH} />
             <div ref={setCalendarHost} className="home-tab-header" />
             <BottomNav />
         </div>

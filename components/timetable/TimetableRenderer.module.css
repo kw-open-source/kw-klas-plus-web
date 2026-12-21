@@ -78,3 +78,13 @@
     color: var(--class-dark-text);
   }
 }
+
+.live :global(.header[aria-current=date])::after {
+  content: '';
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  margin: 0 -9px 3px 4px;
+  border-radius: 50%;
+  background: var(--schedule-accent);
+}

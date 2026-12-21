@@ -7,6 +7,8 @@ type NativeMinimumVersions = Partial<Record<NativeApp['platform'], number>>;
 
 // TODO: 환경변수로 관리
 const NATIVE_FEATURE_MIN_VERSIONS = {
+    timetablePreview: { android: 38, ios: 10 },
+    schedule: { android: 38, ios: 10 },
     klasApi: { android: 34, ios: 2 },
     floatingBack: { ios: 9 },
     systemTabBar: { ios: 3 },

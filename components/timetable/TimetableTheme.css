@@ -1,4 +1,5 @@
 :root.timetable-theme {
+  --schedule-accent: #8f4953;
   --bg-color: #f5e8e8;
   --text-color: #000000;
   --header-bg: #f0f0f0;
@@ -7,6 +8,7 @@
 
 @media (prefers-color-scheme: dark) {
   :root.timetable-theme {
+    --schedule-accent: #efa8b1;
     --bg-color: #3a3434;
     --text-color: #ffffff;
     --header-bg: #1e1e1e;

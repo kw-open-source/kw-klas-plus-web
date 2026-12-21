@@ -39,6 +39,25 @@ input[type="datetime-local"] {
   font-weight: bold !important;
 }
 
+.calendar-page[data-integrated] .rbc-day-bg.rbc-today {
+  background: transparent;
+}
+.calendar-page[data-integrated] .rbc-date-cell {
+  text-align: center;
+}
+.calendar-page[data-integrated] .rbc-date-cell button {
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  font-size: 14px;
+  border-radius: 50%;
+}
+.calendar-page[data-integrated] .rbc-date-cell.rbc-now button {
+  background: #8f4953;
+  color: white;
+  font-weight: 700;
+}
+
 .rbc-month-row {
   border: none !important;
 }
