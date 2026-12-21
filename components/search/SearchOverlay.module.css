@@ -364,6 +364,19 @@
     box-shadow: 0 1px 6px rgb(0 0 0 / 8%);
 }
 
+.agentIcon {
+    display: block;
+    flex: 0 0 24px;
+    width: 24px;
+    height: 24px;
+}
+
+@media (prefers-color-scheme: dark) {
+    .agentIcon {
+        filter: invert(1);
+    }
+}
+
 .modePanel {
     flex: 1;
     display: flex;
