@@ -84,7 +84,7 @@ function Results({ query, boards, tab }: {
                     <span className={styles.source} data-school={item.boardId === 'kw'}>
                         {board?.kind === 'main' || item.boardId === 'kw'
                             ? ['전체 공지', item.category].filter(Boolean).join(' · ')
-                            : board?.name || item.boardId}
+                            : board?.name || '게시판 공지'}
                         {item.isPinned && <svg className={styles.pin} viewBox="0 0 24 24" fill="currentColor" role="img" aria-label="고정">
                             <path d="M6 2h12v2h-2v7l3 3v2h-6v5l-1 2-1-2v-5H5v-2l3-3V4H6z" />
                         </svg>}
@@ -162,8 +162,13 @@ export default function NoticePage() {
     });
 
     const first = boards.find(b => b.boardId === selected[0]);
-    const boardLabel = selected.length > 1 ? (first?.name || selected[0]) + ' 외 ' + (selected.length - 1) + '개'
-        : first?.name || (selected[0] === 'kw' ? '전체 공지' : selected[0] || '모든 게시판');
+    const firstName = first?.name || (selected[0] === 'kw' ? '전체 공지' : '');
+    let boardLabel = '모든 게시판';
+    if (selected.length === 1) {
+        boardLabel = firstName || '게시판 선택';
+    } else if (selected.length > 1) {
+        boardLabel = firstName ? `${firstName} 외 ${selected.length - 1}개` : `${selected.length}개 게시판`;
+    }
     const canCategorize = selected.length === 1 && first?.kind === 'main' && !keyword && !input.trim();
     const categories = first?.kind === 'main' ? first.categories : [];
 

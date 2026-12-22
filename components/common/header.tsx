@@ -118,7 +118,7 @@ export function HeaderBar({ schedule, notice, title, titleRef, inactive = false 
                         {notice && !isDemoSession() && (
                             <button type="button" className="app-header-action" aria-label="공지 알림 설정"
                                 onClick={() => openNoticeSettings()}>
-                                <IonIcon name="settings-outline" className="app-header-action-icon" />
+                                <IonIcon name="notifications-outline" aria-hidden="true" className="app-header-action-icon" />
                             </button>
                         )}
                         {!schedule && <ChangelogAction />}
