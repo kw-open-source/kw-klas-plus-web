@@ -7,7 +7,7 @@ import { Calendar, momentLocalizer } from 'react-big-calendar';
 import moment from 'moment';
 import BottomSheet from '../common/BottomSheet';
 import 'react-big-calendar/lib/css/react-big-calendar.css';
-import { useCalendar } from '../../lib/calendar/useCalendar';
+import type { useCalendar } from '../../lib/calendar/useCalendar';
 import EventForm from './EventForm';
 import HomeTabHeaderContext from '../common/HomeTabHeaderContext';
 
@@ -72,7 +72,10 @@ const TouchCellWrapper = ({ children, value, onSelectSlot, isLoading }: { childr
 };
 
 
-export default function CalendarView({ integrated = false }: { integrated?: boolean }) {
+export default function CalendarView({ calendar, integrated = false }: {
+    calendar: ReturnType<typeof useCalendar>;
+    integrated?: boolean;
+}) {
     const {
         events,
         selectedDate,
@@ -83,6 +86,8 @@ export default function CalendarView({ integrated = false }: { integrated?: bool
         currentMonth,
         isDaySheetOpen,
         isLoading,
+        loadFailed,
+        fetchEvents,
         setIsDaySheetOpen,
         handleSlotSelect,
         handleEventSelect,
@@ -91,7 +96,7 @@ export default function CalendarView({ integrated = false }: { integrated?: bool
         closeModal,
         handleSaveEvent,
         handleDeleteEvent,
-    } = useCalendar(integrated);
+    } = calendar;
 
     const handleSelectSlot = (slotInfo: CalendarSlot) => {
         handleSlotSelect(slotInfo);
@@ -163,7 +168,10 @@ export default function CalendarView({ integrated = false }: { integrated?: bool
                 </h2>
             </CalendarToolbar>}
             <Spacer y={10} />
-            <div className={styles.calendarContainer}>
+            {loadFailed && <button type="button" onClick={() => { void fetchEvents().catch(() => {}); }}>
+                일정 다시 불러오기
+            </button>}
+            <div className={styles.calendarContainer} aria-busy={isLoading}>
                 <Calendar
                     dayPropGetter={integrated ? undefined : date => ({
                         style: { backgroundColor: moment(date).isSame(selectedDate, 'day') ? 'var(--card-background)' : 'inherit' },

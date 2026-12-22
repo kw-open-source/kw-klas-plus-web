@@ -23,14 +23,18 @@
 }
 
 @keyframes calendarSkeleton {
-    0% { background-color: transparent; margin: 1px 2px; }
-    50% { background-color: var(--card-border); opacity: .5; margin: 1px 2px; }
-    100% { background-color: transparent; margin: 1px 2px; }
+    50% { opacity: .45; }
 }
 
 .skeletonLoading {
+    background-color: var(--card-border);
+    margin: 1px 2px;
     animation: calendarSkeleton 1.5s infinite ease-in-out;
     pointer-events: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .skeletonLoading { animation: none; }
 }
 
 :global(.calendar-actions) :is(.dateButton, .spacedDateButton) {

@@ -11,6 +11,7 @@ import { initialScheduleMode, scheduleModeKey, type ScheduleMode } from '../lib/
 import TimetableHeader from '../components/timetable/TimetableHeader';
 import TimetableRenderer from '../components/timetable/TimetableRenderer';
 import CalendarView from '../components/calendar/CalendarView';
+import { useCalendar } from '../lib/calendar/useCalendar';
 import Header from '../components/common/header';
 import { useDocumentClass } from '../lib/core/useDocumentClass';
 import { isNativeFeatureCompatible } from '../lib/core/nativeApp';
@@ -19,6 +20,7 @@ import Spacer from '../components/common/spacer';
 
 function Schedule({ timetableData, yearHakgiLabel, handleClickTimetable }: ReturnType<typeof useTimetable>) {
     const [mode, setMode] = useState<ScheduleMode>(initialScheduleMode);
+    const calendar = useCalendar(true, mode === 'calendar');
     const reduced = useReducedMotion();
     const entries = Object.values(timetableData ?? {}).flat();
     const [sharing, setSharing] = useState(false);
@@ -58,7 +60,7 @@ function Schedule({ timetableData, yearHakgiLabel, handleClickTimetable }: Retur
             <AnimatePresence initial={false}>
                 <motion.div key={mode} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, pointerEvents: 'none' }}
                     transition={{ duration: reduced ? 0 : .18 }}>
-                    {mode === 'calendar' ? <CalendarView integrated /> : <>
+                    {mode === 'calendar' ? <CalendarView integrated calendar={calendar} /> : <>
                         <div className="schedule-context">
                             <button className="schedule-chip" onClick={() => KlasNativeBridge.openYearHakgiBottomSheet()}>
                                 {yearHakgiLabel || '학기 선택'} <IonIcon name="chevron-down" />

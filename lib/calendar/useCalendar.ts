@@ -1,23 +1,29 @@
 import type { CalendarEvent, CalendarEventInput, CalendarSlot, KlasCalendarEvent } from './types';
 import { hasKlasSession } from '../core/nativeApp';
 import KlasNativeBridge from '../core/klasNativeBridge';
+import { useNativeBottomSheet } from '../core/useNativeBottomSheet';
 import { useState, useEffect, useRef } from 'react';
 import moment from 'moment';
 import { KLAS } from '../core/klas';
 import { formatCalendarEvents, getEventsForDate, getDefaultSelectedDate } from './calendarUtils';
 import { saveCalendarEvent, deleteCalendarEvent, formatEventForForm } from './calendarActions';
 
-export function useCalendar(integrated = false) {
+const emptyEvents: CalendarEvent[] = [];
+
+export function useCalendar(integrated = false, visible = true) {
     const [token, setToken] = useState<string | null>(null);
     const request = useRef<AbortController | null>(null);
     const [isLoading, setIsLoading] = useState(true);
-    const [events, setEvents] = useState<CalendarEvent[]>([]);
+    const [loadFailed, setLoadFailed] = useState(false);
+    const [loadedMonth, setLoadedMonth] = useState<{ key: string; events: CalendarEvent[] } | null>(null);
     const [selectedDate, setSelectedDate] = useState(moment().toDate());
     const [selectedEvent, setSelectedEvent] = useState<CalendarEvent | null>(null);
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [isAddingEvent, setIsAddingEvent] = useState(false);
     const [selectedDayEvents, setSelectedDayEvents] = useState<CalendarEvent[]>([]);
     const [currentMonth, setCurrentMonth] = useState(moment());
+    const monthKey = currentMonth.format('YYYY-MM');
+    const events = loadedMonth?.key === monthKey ? loadedMonth.events : emptyEvents;
     const [yearHakgi, setYearHakgi] = useState(() => {
         if (typeof window !== 'undefined') {
             const urlParams = new URLSearchParams(window.location.search);
@@ -31,23 +37,16 @@ export function useCalendar(integrated = false) {
     const [isDaySheetOpen, setIsDaySheetOpen] = useState(false);
 
     useEffect(() => {
-        window.receiveToken = function (receivedToken) {
+        if (integrated) return;
+        const receiveToken = (receivedToken: string | null) => {
             if (!hasKlasSession(receivedToken)) return;
             if (receivedToken) setToken(receivedToken);
         };
-
-        window.closeWebViewBottomSheet = function () {
-            setIsModalOpen(false);
-            setIsDaySheetOpen(false);
-        };
-
-        if (!integrated) {
-            try { KlasNativeBridge.completePageLoad(); } catch { /* No native host. */ }
-        }
+        window.receiveToken = receiveToken;
+        try { KlasNativeBridge.completePageLoad(); } catch { /* No native host. */ }
 
         return () => {
-            window.receiveToken = undefined;
-            window.closeWebViewBottomSheet = undefined;
+            if (window.receiveToken === receiveToken) delete window.receiveToken;
         };
     }, [integrated]);
 
@@ -57,7 +56,18 @@ export function useCalendar(integrated = false) {
             if (error.name !== 'AbortError') console.error('Failed to fetch events:', error);
         });
         return () => request.current?.abort();
-    }, [token, currentMonth]);
+    }, [token, monthKey]);
+
+    useEffect(() => {
+        const clearSchedule = () => {
+            request.current?.abort();
+            setLoadedMonth(null);
+            setIsModalOpen(false);
+            setIsDaySheetOpen(false);
+        };
+        window.addEventListener('klas-search-reset', clearSchedule);
+        return () => window.removeEventListener('klas-search-reset', clearSchedule);
+    }, []);
 
     // 월 변경시 선택된 날짜 초기화 (오늘 날짜 또는 해당 월 1일)
     useEffect(() => {
@@ -71,12 +81,15 @@ export function useCalendar(integrated = false) {
     }, [events, selectedDate]);
 
     useEffect(() => {
-        if (isModalOpen || isDaySheetOpen) {
-            KlasNativeBridge.openWebViewBottomSheet();
-        } else {
-            KlasNativeBridge.closeWebViewBottomSheet();
-        }
-    }, [isModalOpen, isDaySheetOpen]);
+        if (visible) return;
+        setIsModalOpen(false);
+        setIsDaySheetOpen(false);
+    }, [visible]);
+
+    useNativeBottomSheet(visible && (isModalOpen || isDaySheetOpen), () => {
+        setIsModalOpen(false);
+        setIsDaySheetOpen(false);
+    });
 
     const updateSelectedDayEvents = (date: Date) => {
         const filteredEvents = getEventsForDate(events, date);
@@ -88,14 +101,18 @@ export function useCalendar(integrated = false) {
         const controller = new AbortController();
         request.current = controller;
         setIsLoading(true);
+        setLoadFailed(false);
         try {
             const data = await KLAS<KlasCalendarEvent[]>("https://klas.kw.ac.kr/std/ads/admst/MySchdulMonthTableList.do", token, {
                 start: currentMonth.clone().startOf('month').format('YYYY-MM-DD'),
                 end: currentMonth.clone().endOf('month').format('YYYY-MM-DD'),
             }, { signal: controller.signal });
             const formatted = formatCalendarEvents(data);
-            if (!controller.signal.aborted) setEvents(formatted);
+            if (!controller.signal.aborted) setLoadedMonth({ key: monthKey, events: formatted });
             return formatted;
+        } catch (error) {
+            if (!controller.signal.aborted) setLoadFailed(true);
+            throw error;
         } finally {
             if (!controller.signal.aborted) setIsLoading(false);
         }
@@ -117,6 +134,10 @@ export function useCalendar(integrated = false) {
 
     const handleNavigate = (newDate: Date) => {
         const newMoment = moment(newDate);
+        if (!newMoment.isSame(currentMonth, 'month')) {
+            setIsLoading(true);
+            setLoadFailed(false);
+        }
         setCurrentMonth(newMoment);
     };
 
@@ -189,6 +210,7 @@ export function useCalendar(integrated = false) {
         yearHakgi,
         isDaySheetOpen,
         isLoading,
+        loadFailed,
 
         setToken,
         setYearHakgi,
