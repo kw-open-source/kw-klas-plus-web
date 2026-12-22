@@ -54,6 +54,15 @@
   border-radius: 50%;
 }
 
+.slider-placeholder {
+  opacity: .5;
+  cursor: default;
+}
+
+.slider-placeholder:before {
+  content: none;
+}
+
 input:checked+.slider {
   background-color: var(--red);
 }

@@ -63,7 +63,7 @@ export default function SettingsDeadlineNotificationSection() {
                 id="deadline-notifications"
                 label="곧 마감되는 할 일 알림"
                 role="switch"
-                checked={state?.enabled === true || state?.pending === true}
+                checked={state ? state.enabled || state.pending : null}
                 disabled={!state || !state.ready || saving || state.pending}
                 onChange={event => change(event.target.checked)}
             />

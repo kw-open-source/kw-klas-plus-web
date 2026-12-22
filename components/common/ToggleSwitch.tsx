@@ -2,7 +2,7 @@ import type { AriaRole, ChangeEvent, ChangeEventHandler, CSSProperties, ReactNod
 import KlasNativeBridge from '../../lib/core/klasNativeBridge';
 
 interface ToggleSwitchProps {
-    checked: boolean;
+    checked: boolean | null;
     onChange?: ChangeEventHandler<HTMLInputElement>;
     label: ReactNode;
     id: string;
@@ -38,7 +38,7 @@ function ToggleSwitch({
     const switchStyle: CSSProperties & { '--toggle-scale': number } = { '--toggle-scale': scale };
 
     return (
-        <div className={rowClass} style={style}>
+        <div className={rowClass} style={style} aria-busy={checked === null || undefined}>
             <label htmlFor={id} className="toggle-switch-label">
                 {label}
             </label>
@@ -51,11 +51,12 @@ function ToggleSwitch({
                     id={id}
                     type="checkbox"
                     role={role}
-                    checked={checked}
-                    disabled={disabled}
+                    checked={checked ?? false}
+                    disabled={disabled || checked === null}
+                    hidden={checked === null}
                     onChange={handleChange}
                 />
-                <span className="slider"></span>
+                <span className={checked === null ? 'slider slider-placeholder' : 'slider'}></span>
             </label>
         </div>
     );

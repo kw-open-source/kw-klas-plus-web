@@ -13,9 +13,10 @@ import ToggleSwitch from '../common/ToggleSwitch';
 import Spacer from '../common/spacer';
 
 const SettingsAppLockSection = () => {
-    const [isAppLockEnabled, setIsAppLockEnabled] = useState(false);
+    const [isAppLockEnabled, setIsAppLockEnabled] = useState<boolean | null>(null);
     const [isBiometricEnabled, setIsBiometricEnabled] = useState(false);
     const [hasPassword, setHasPassword] = useState(false);
+    const [failed, setFailed] = useState(false);
 
     const loadSettings = async () => {
         if (KlasNativeBridge.isAvailable('getAppLockSettings')) {
@@ -25,9 +26,13 @@ const SettingsAppLockSection = () => {
                 setIsAppLockEnabled(settings.enabled);
                 setIsBiometricEnabled(settings.biometric);
                 setHasPassword(settings.hasPassword);
+                setFailed(false);
             } catch (e) {
                 console.error("Failed to load app lock settings", e);
+                setFailed(true);
             }
+        } else {
+            setFailed(true);
         }
     };
 
@@ -89,6 +94,7 @@ const SettingsAppLockSection = () => {
                 onChange={handleAppLockToggle}
                 className="tw:[margin:0_10px]"
             />
+            {failed && <button type="button" onClick={loadSettings}>앱 잠금 설정 다시 확인</button>}
 
             {isAppLockEnabled && (
                 <>
