@@ -2,8 +2,6 @@
   --accent: var(--button-text);
   --muted: color-mix(in srgb, var(--text-color) 61%, var(--background));
   --rule: color-mix(in srgb, var(--text-color) 10%, transparent);
-  max-width: 720px;
-  margin-inline: auto;
   padding-bottom: 48px;
   font-variant-numeric: tabular-nums;
   word-break: keep-all;
