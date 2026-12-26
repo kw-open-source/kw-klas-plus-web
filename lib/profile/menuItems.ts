@@ -11,12 +11,11 @@ export const menuItems: MenuCategory[] = [
     {
         title: "수강관리",
         items: [
-            { name: "수업시간표", icon: "📅", url: "https://klas.kw.ac.kr/std/cps/atnlc/TimetableStdPage.do" },
-            { name: "출석관리", icon: "✅", url: "https://klas.kw.ac.kr/std/ads/admst/KwAttendStdPage.do" },
             { name: "강의계획서 조회", icon: "📚", url: "https://klasplus.yuntae.in/searchLecturePlan", badge: "KLAS+" },
+            { name: "출석 현황 조회", icon: "✅", url: "https://klas.kw.ac.kr/std/ads/admst/KwAttendStdPage.do" },
             { name: "수강포기 신청", icon: "🚫", url: "https://klas.kw.ac.kr/std/cps/atnlc/GiveupStdPage.do" },
             { name: "교류 학점 신청", icon: "🔄", url: "https://klas.kw.ac.kr/std/cps/atnlc/ExchgHakjumStdPage.do" },
-            { name: "CDP 출석내역", icon: "📊", url: "https://klas.kw.ac.kr/std/cps/atnlc/CdpAtendStdPage.do" }
+            { name: "CDP 출석내역", icon: "📊", url: "https://klas.kw.ac.kr/std/cps/atnlc/CdpAtendStdPage.do" },
         ]
     },
     {
@@ -38,9 +37,10 @@ export const menuItems: MenuCategory[] = [
             { name: "세부전공 선택", icon: "🎓", url: "https://klas.kw.ac.kr/std/hak/hakjuk/DetailMajorSelectStdPage.do" },
             { name: "복수/부/심화전공 신청/조회", icon: "📚", url: "https://klas.kw.ac.kr/std/hak/hakjuk/CompnoMajorStdPage.do" },
             { name: "연계전공 신청/조회", icon: "🔗", url: "https://klas.kw.ac.kr/std/hak/hakjuk/CntcSbjectStdPage.do" },
-            { name: "마이크로전공 신청", icon: "🔄", url: "https://klas.kw.ac.kr/std/hak/hakjuk/MicroMajorStdPage.do" },
+            { name: "마이크로전공 신청", icon: "🧩", url: "https://klas.kw.ac.kr/std/hak/hakjuk/MicroMajorStdPage.do" },
             { name: "자율전공학부 전공 선택", icon: "📍", url: "https://klas.kw.ac.kr/std/hak/hakjuk/LiberalMajorStdPage.do" },
-            { name: "휴복학 신청", icon: "💤", url: "https://klas.kw.ac.kr/std/hak/hakjuk/TmpabssklStdPage.do" }
+            { name: "휴복학 신청", icon: "💤", url: "https://klas.kw.ac.kr/std/hak/hakjuk/TmpabssklStdPage.do" },
+            { name: "전과 신청/조회", icon: "🔄", url: "https://klas.kw.ac.kr/std/hak/hakjuk/MajorTrnasSelectStdPage.do" },
         ]
     },
     {
