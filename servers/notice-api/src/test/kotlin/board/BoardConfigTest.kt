@@ -16,8 +16,9 @@ class BoardConfigTest {
     @Test
     fun `config의 boards_json은 전체 공지와 게시판 29곳을 담는다`() {
         assertEquals(30, config.boards.size)
-        assertEquals(setOf("dorm", "library"), config.boards.filter { it.kind == BoardKind.INSTITUTION }.map { it.boardId }.toSet())
-        assertEquals(1, config.boards.count { it.kind == BoardKind.MAIN })
+        assertEquals(setOf("kw", "dorm", "library"), config.boards.filter { it.kind == BoardKind.MAIN }.map { it.boardId }.toSet())
+        assertEquals("행복기숙사", config.board("dorm").name)
+        assertEquals("중앙도서관", config.board("library").name)
         assertEquals(setOf("aicon", "ei", "chss"), config.boards.filter { it.kind == BoardKind.COLLEGE }.map { it.boardId }.toSet())
         assertTrue(config.board("aicon").excludeIdsFrom.isEmpty())
         assertEquals("ei", config.board("ee").college)
@@ -191,9 +192,23 @@ class BoardConfigTest {
     }
 
     @Test
-    fun `조회 주기는 전체 공지 10분, 학과와 단과대 60분이다`() {
+    fun `전체 공지가 아닌 학교 게시판은 notice-boardId 토픽을 쓰고 카테고리를 둘 수 없다`() {
+        val dorm = """
+            {"boardId": "dorm", "name": "행복기숙사", "kind": "main", "type": "happy-dorm",
+             "url": "https://kw.happydorm.or.kr/bbs/getBbsList.do",
+             "categories": [{"name": "일반", "srCategoryId": 0, "key": "general", "topic": "notice-dorm-general"}]}
+        """
+        val error = assertFailsWith<IllegalArgumentException> { BoardConfig.load(json(dorm)) }
+        assertTrue("dorm: 토픽은 notice-dorm" in error.message!!, error.message)
+        assertTrue("dorm: 카테고리는 전체 공지에만 둡니다" in error.message!!, error.message)
+    }
+
+    @Test
+    fun `조회 주기는 전체 공지 10분, 나머지 게시판은 60분이다`() {
         assertEquals(10.minutes, config.board("kw").pollInterval)
-        assertTrue(config.boards.filter { it.kind != BoardKind.MAIN }.all { it.pollInterval == 60.minutes })
+        assertEquals(60.minutes, config.board("dorm").pollInterval)
+        assertEquals(60.minutes, config.board("library").pollInterval)
+        assertTrue(config.boards.filter { it.type != BoardType.KW_MAIN }.all { it.pollInterval == 60.minutes })
     }
 
     @Test

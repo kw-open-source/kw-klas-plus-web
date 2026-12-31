@@ -59,7 +59,7 @@ data class BoardConfig(val boards: List<Board>, val departmentsWithoutBoard: Lis
     }
 
     private fun Board.topicErrors(): List<String> = buildList {
-        if (kind == BoardKind.MAIN) {
+        if (type == BoardType.KW_MAIN) {
             if (topic != null) add("$boardId: 전체 공지는 카테고리 토픽만 씁니다")
             if (categories.isEmpty()) add("$boardId: 전체 공지 카테고리가 없습니다")
             categories.forEach {

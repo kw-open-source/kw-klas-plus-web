@@ -15,9 +15,6 @@ enum class BoardKind {
 
     @SerialName("college")
     COLLEGE,
-
-    @SerialName("institution")
-    INSTITUTION,
 }
 
 @Serializable
@@ -78,7 +75,7 @@ data class Board(
 
     val pollInterval: Duration
         get() = pollIntervalText?.let { requireNotNull(Duration.parseOrNull(it)) { "$boardId: 조회 주기 형식이 틀렸습니다: $it" } }
-            ?: if (kind == BoardKind.MAIN) MAIN_POLL_INTERVAL else BOARD_POLL_INTERVAL
+            ?: if (type == BoardType.KW_MAIN) MAIN_POLL_INTERVAL else BOARD_POLL_INTERVAL
 
     companion object {
         val MAIN_POLL_INTERVAL = 10.minutes

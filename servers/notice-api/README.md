@@ -1,6 +1,6 @@
 # 공지 알림 서버 (notice-api)
 
-광운대학교 전체 공지와 학과·단과대학·교내 기관 공지를 주기적으로 조회해 SQLite에 쌓고, 새 글이 올라오면 FCM 토픽으로 [KLAS+](https://github.com/kw-service/kw-klas-plus) 앱에 푸시 알림을 보내며, 쌓은 공지를 REST API(`/v1/boards`, `/v1/notices`, `/v1/notices/search`, `/health`)로 제공하는 서버입니다. 제목에 키워드가 들어간 새 글을 따로 알리는 키워드 알림도 보내며, 키워드는 `POST /v1/keywords`로 등록합니다.
+광운대학교 학교(전체 공지·행복기숙사·중앙도서관)와 학과·단과대학 공지를 주기적으로 조회해 SQLite에 쌓고, 새 글이 올라오면 FCM 토픽으로 [KLAS+](https://github.com/kw-service/kw-klas-plus) 앱에 푸시 알림을 보내며, 쌓은 공지를 REST API(`/v1/boards`, `/v1/notices`, `/v1/notices/search`, `/health`)로 제공하는 서버입니다. 제목에 키워드가 들어간 새 글을 따로 알리는 키워드 알림도 보내며, 키워드는 `POST /v1/keywords`로 등록합니다.
 
 국내 VPS에 Docker로 배포하는 Kotlin(JVM) 서버입니다. 빌드에는 이 폴더의 Gradle Wrapper를 사용합니다. 아래 명령은 모두 이 폴더(`servers/notice-api`)에서 실행합니다. 2026-12-19에 `lmmh202/kw-klas-plus-notice`에서 커밋 이력과 함께 옮겨 왔습니다.
 

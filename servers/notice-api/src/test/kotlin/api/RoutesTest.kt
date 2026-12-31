@@ -101,12 +101,16 @@ class RoutesTest {
         assertEquals("notice-kw-academic-updated", categories[1].str("updatedTopic"))
         assertEquals(mapOf("author" to "true", "modifiedAt" to "true", "hasAttachment" to "true", "views" to "true"), kw.fields())
 
-        val institutions = boards.filter { it.str("kind") == "institution" }
-        assertEquals(setOf("dorm", "library"), institutions.map { it.str("boardId") }.toSet())
-        institutions.forEach {
+        val schoolBoards = boards.filter { it.str("kind") == "main" && it.str("boardId") != "kw" }
+        assertEquals(
+            listOf("dorm" to "행복기숙사", "library" to "중앙도서관"),
+            schoolBoards.map { it.str("boardId") to it.str("name") },
+        )
+        schoolBoards.forEach {
             val id = it.str("boardId")
             assertEquals("notice-$id", it.str("topic"))
             assertEquals((id == "dorm").toString(), it.str("external"))
+            assertEquals(JsonArray(emptyList()), it.getValue("categories"))
             assertEquals(emptyList<String>(), it.strings("departments"))
         }
 

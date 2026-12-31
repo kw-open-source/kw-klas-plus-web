@@ -22,7 +22,7 @@ fun testBoard(
     kind = kind,
     type = type,
     url = url,
-    topic = if (kind == BoardKind.MAIN) null else "notice-$boardId",
+    topic = if (type == BoardType.KW_MAIN) null else "notice-$boardId",
     siteType = siteType,
     charset = charset,
 )

@@ -5,7 +5,6 @@ import alert.DailySummary
 import alert.KeywordSummary
 import board.Board
 import board.BoardConfig
-import board.BoardKind
 import board.BoardType
 import board.KwCategory
 import board.MAX_PAGES
@@ -298,7 +297,7 @@ class CollectRunner(
             val board = config.boards.firstOrNull { it.boardId == first.boardId }
             val notice = first.notice
             val category: KwCategory? = notice?.category?.let { board?.categoryByName(it) }
-            if (board == null || notice == null || !notice.hasVerifiedSource || (board.kind == BoardKind.MAIN && category == null)) {
+            if (board == null || notice == null || !notice.hasVerifiedSource || (board.type == BoardType.KW_MAIN && category == null)) {
                 db.transaction { outbox.remove(it, entries.map { e -> e.id }) }
                 continue
             }

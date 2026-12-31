@@ -3,6 +3,7 @@ package api
 import board.Board
 import board.BoardConfig
 import board.BoardKind
+import board.BoardType
 import board.Notice
 import board.isExternalUrl
 import db.Cursor
@@ -205,7 +206,7 @@ private fun baseQuery(params: Parameters, boards: Map<String, Board>): NoticeQue
 
 private fun categoryNames(params: Parameters, config: BoardConfig): Set<String>? {
     val key = params["category"] ?: return null
-    val category = config.boards.filter { it.kind == BoardKind.MAIN }.flatMap { it.categories }.firstOrNull { it.key == key }
+    val category = config.boards.filter { it.type == BoardType.KW_MAIN }.flatMap { it.categories }.firstOrNull { it.key == key }
         ?: throw BadRequest("모르는 카테고리입니다: $key")
     return setOf(category.name)
 }
@@ -219,7 +220,6 @@ private fun Board.toDto(fields: ProvidedFields) = BoardDto(
     boardId = boardId,
     name = name,
     kind = when (kind) {
-        BoardKind.INSTITUTION -> "institution"
         BoardKind.MAIN -> "main"
         BoardKind.DEPARTMENT -> "department"
         BoardKind.COLLEGE -> "college"

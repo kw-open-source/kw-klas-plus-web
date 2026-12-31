@@ -6,7 +6,7 @@ import db.BoardState
 import java.time.Instant
 
 object Schedule {
-    private val order = listOf(BoardKind.MAIN, BoardKind.DEPARTMENT, BoardKind.COLLEGE, BoardKind.INSTITUTION)
+    private val order = listOf(BoardKind.MAIN, BoardKind.DEPARTMENT, BoardKind.COLLEGE)
 
     // ID 제외 설정의 대상 학과 게시판도 같은 실행에서 먼저 조회한다.
     fun due(boards: List<Board>, states: Map<String, BoardState>, now: Instant): List<Board> {

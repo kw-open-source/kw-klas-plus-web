@@ -217,8 +217,8 @@ components:
           examples: [컴퓨터정보공학부]
         kind:
           type: string
-          enum: [main, department, college, institution]
-          description: "`main`은 학교 전체 공지, `department`는 학과, `college`는 단과대"
+          enum: [main, department, college]
+          description: "`main`은 학교(전체 공지·행복기숙사·중앙도서관), `department`는 학과, `college`는 단과대"
         college:
           type: [string, "null"]
           description: 학과 게시판이 속한 단과대 게시판 ID

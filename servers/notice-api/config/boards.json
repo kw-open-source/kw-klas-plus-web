@@ -78,8 +78,8 @@
     },
     {
       "boardId": "dorm",
-      "name": "기숙사",
-      "kind": "institution",
+      "name": "행복기숙사",
+      "kind": "main",
       "type": "happy-dorm",
       "url": "https://kw.happydorm.or.kr/bbs/getBbsList.do",
       "listUrl": "https://kw.happydorm.or.kr/60/6010.do",
@@ -87,8 +87,8 @@
     },
     {
       "boardId": "library",
-      "name": "도서관",
-      "kind": "institution",
+      "name": "중앙도서관",
+      "kind": "main",
       "type": "kupis",
       "url": "https://kupis.kw.ac.kr/bbs/list/1",
       "topic": "notice-library"

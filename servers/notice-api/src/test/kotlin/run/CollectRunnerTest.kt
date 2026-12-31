@@ -965,4 +965,44 @@ class CollectRunnerTest {
         assertTrue(recorder.lastRun!! > start, "${recorder.lastRun} > $start")
         assertEquals(clock.now.minusSeconds(30), recorder.lastRun)
     }
+
+    @Test
+    fun `행복기숙사와 중앙도서관은 학교 분류여도 카테고리 없이 게시판 토픽으로 알림을 보낸다`() = runBlocking {
+        val schoolConfig = BoardConfig(all.boards.filter { it.boardId in setOf("dorm", "library") })
+        val schoolHttp = FakeHttp().apply {
+            routes[schoolConfig.board("dorm").url] = fixture(schoolConfig.board("dorm"), "dorm/page1.json")
+            routes[schoolConfig.board("library").pageUrl(1)] = fixture(schoolConfig.board("library"), "library/page1.html")
+        }
+        val schoolClock = FakeClock(kst(2026, 12, 26, 12, 0))
+        val schoolRunner = CollectRunner(
+            config = schoolConfig,
+            pages = HttpPageSource(schoolHttp, Pacer(Random(0), Sleeper {})),
+            db = db,
+            sender = sender,
+            alerter = alerter,
+            clock = schoolClock,
+            beforeBoards = {},
+            backfillPagesPerRun = 0,
+            keywordLimit = 10,
+            retention = Duration.ofDays(365),
+            dryRun = false,
+            recorder = recorder,
+        )
+        schoolRunner.runOnce()
+        sender.sent.clear()
+
+        forget("dorm", "9029")
+        forget("library", "29845")
+        db.transaction { conn ->
+            schoolConfig.boards.forEach { b ->
+                boards.get(conn, b.boardId)?.let { boards.save(conn, it.copy(nextPollAt = schoolClock.now)) }
+            }
+        }
+        schoolRunner.runOnce()
+
+        assertEquals(listOf("notice-dorm", "notice-library"), sender.sent.map { it.target })
+        assertEquals(listOf("행복기숙사 새 공지", "중앙도서관 새 공지"), sender.sent.map { it.title })
+        assertEquals(schoolClock.now.plus(Duration.ofMinutes(60)), boardState("dorm").nextPollAt)
+        assertEquals(schoolClock.now.plus(Duration.ofMinutes(60)), boardState("library").nextPollAt)
+    }
 }
