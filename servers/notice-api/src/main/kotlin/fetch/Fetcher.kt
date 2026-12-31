@@ -4,10 +4,12 @@ import io.ktor.client.HttpClient
 import io.ktor.client.engine.HttpClientEngine
 import io.ktor.client.engine.java.Java
 import io.ktor.client.plugins.HttpTimeout
+import io.ktor.client.request.forms.submitForm
 import io.ktor.client.request.get
 import io.ktor.client.request.header
 import io.ktor.client.statement.bodyAsBytes
 import io.ktor.http.HttpHeaders
+import io.ktor.http.Parameters
 import java.nio.charset.Charset
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Duration
@@ -21,7 +23,8 @@ sealed interface FetchResult {
 }
 
 interface HttpFetcher {
-    suspend fun get(url: String, charset: String): FetchResult
+    suspend fun get(url: String, charset: String): FetchResult = request(url, charset)
+    suspend fun request(url: String, charset: String, form: Map<String, String>? = null): FetchResult
 }
 
 fun createHttpClient(engine: HttpClientEngine = Java.create(), timeout: Duration = 20.seconds): HttpClient = HttpClient(engine) {
@@ -39,11 +42,11 @@ class KtorFetcher(
     private val retryDelay: Duration = 5.seconds,
     private val sleeper: Sleeper = Sleeper.Real,
 ) : HttpFetcher {
-    override suspend fun get(url: String, charset: String): FetchResult {
+    override suspend fun request(url: String, charset: String, form: Map<String, String>?): FetchResult {
         var last: FetchResult.Failure? = null
         repeat(retries + 1) { attempt ->
             if (attempt > 0) sleeper.sleep(retryDelay)
-            when (val result = attempt(url, charset)) {
+            when (val result = attempt(url, charset, form)) {
                 is FetchResult.Success -> return result
 
                 is FetchResult.Failure -> {
@@ -55,8 +58,13 @@ class KtorFetcher(
         return last!!
     }
 
-    private suspend fun attempt(url: String, charset: String): FetchResult = try {
-        val response = client.get(url) { header(HttpHeaders.UserAgent, USER_AGENT) }
+    private suspend fun attempt(url: String, charset: String, form: Map<String, String>?): FetchResult = try {
+        val response = if (form == null) {
+            client.get(url) { header(HttpHeaders.UserAgent, USER_AGENT) }
+        } else {
+            val params = Parameters.build { form.forEach { (key, value) -> append(key, value) } }
+            client.submitForm(url, params) { header(HttpHeaders.UserAgent, USER_AGENT) }
+        }
         val status = response.status.value
         if (status in 200..299) {
             FetchResult.Success(String(response.bodyAsBytes(), Charset.forName(charset)))

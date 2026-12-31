@@ -77,6 +77,23 @@
       ]
     },
     {
+      "boardId": "dorm",
+      "name": "기숙사",
+      "kind": "institution",
+      "type": "happy-dorm",
+      "url": "https://kw.happydorm.or.kr/bbs/getBbsList.do",
+      "listUrl": "https://kw.happydorm.or.kr/60/6010.do",
+      "topic": "notice-dorm"
+    },
+    {
+      "boardId": "library",
+      "name": "도서관",
+      "kind": "institution",
+      "type": "kupis",
+      "url": "https://kupis.kw.ac.kr/bbs/list/1",
+      "topic": "notice-library"
+    },
+    {
       "boardId": "ei",
       "name": "전자정보공과대학",
       "kind": "college",

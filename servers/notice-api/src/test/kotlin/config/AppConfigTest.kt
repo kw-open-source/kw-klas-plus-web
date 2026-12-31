@@ -93,7 +93,7 @@ class AppConfigTest {
 
     @Test
     fun `기본 게시판 설정은 이미지 안의 boards_json이다`() {
-        assertEquals(28, AppConfig.fromEnv(emptyMap()).loadBoards().boards.size)
+        assertEquals(30, AppConfig.fromEnv(emptyMap()).loadBoards().boards.size)
     }
 
     @Test

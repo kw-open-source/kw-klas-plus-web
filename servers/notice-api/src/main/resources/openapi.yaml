@@ -217,7 +217,7 @@ components:
           examples: [컴퓨터정보공학부]
         kind:
           type: string
-          enum: [main, department, college]
+          enum: [main, department, college, institution]
           description: "`main`은 학교 전체 공지, `department`는 학과, `college`는 단과대"
         college:
           type: [string, "null"]

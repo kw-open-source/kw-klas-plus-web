@@ -29,7 +29,8 @@ fun Board.pageUrl(page: Int, category: KwCategory? = null): String {
         BoardType.TYPE_A -> if (page == 1) url else "$url?CURRENT_PAGE=$page"
         BoardType.CHEM_CMS -> if (page == 1) url else "$url?page=$page"
         BoardType.TYPE_B -> typeBPageUrl(page)
-        BoardType.WIX_RSS, BoardType.WIX_SITEMAP -> url
+        BoardType.KUPIS -> if (page == 1) url else "$url?pn=$page"
+        BoardType.HAPPY_DORM, BoardType.WIX_RSS, BoardType.WIX_SITEMAP -> url
     }
 }
 

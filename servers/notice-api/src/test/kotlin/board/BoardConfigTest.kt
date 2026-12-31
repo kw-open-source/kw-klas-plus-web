@@ -14,8 +14,9 @@ class BoardConfigTest {
     private val config = BoardConfig.load(File("config/boards.json").readText())
 
     @Test
-    fun `config의 boards_json은 전체 공지와 게시판 27곳을 담는다`() {
-        assertEquals(28, config.boards.size)
+    fun `config의 boards_json은 전체 공지와 게시판 29곳을 담는다`() {
+        assertEquals(30, config.boards.size)
+        assertEquals(setOf("dorm", "library"), config.boards.filter { it.kind == BoardKind.INSTITUTION }.map { it.boardId }.toSet())
         assertEquals(1, config.boards.count { it.kind == BoardKind.MAIN })
         assertEquals(setOf("aicon", "ei", "chss"), config.boards.filter { it.kind == BoardKind.COLLEGE }.map { it.boardId }.toSet())
         assertTrue(config.board("aicon").excludeIdsFrom.isEmpty())
@@ -121,6 +122,7 @@ class BoardConfigTest {
     fun `설정의 주소, site_type, 문자셋으로 모든 게시판 fixture를 읽는다`() {
         config.boards.forEach { board ->
             val path = when (board.type) {
+                BoardType.HAPPY_DORM -> "dorm/page1.json"
                 BoardType.WIX_RSS -> "${board.boardId}/blog-feed.xml"
                 BoardType.WIX_SITEMAP -> "${board.boardId}/notices-sitemap.xml"
                 else -> "${board.boardId}/page1.html"

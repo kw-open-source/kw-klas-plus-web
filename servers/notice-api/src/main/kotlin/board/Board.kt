@@ -15,12 +15,21 @@ enum class BoardKind {
 
     @SerialName("college")
     COLLEGE,
+
+    @SerialName("institution")
+    INSTITUTION,
 }
 
 @Serializable
 enum class BoardType(val configName: String) {
     @SerialName("kw-main")
     KW_MAIN("kw-main"),
+
+    @SerialName("happy-dorm")
+    HAPPY_DORM("happy-dorm"),
+
+    @SerialName("kupis")
+    KUPIS("kupis"),
 
     @SerialName("type-a")
     TYPE_A("type-a"),

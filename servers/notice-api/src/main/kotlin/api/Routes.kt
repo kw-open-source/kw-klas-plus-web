@@ -219,6 +219,7 @@ private fun Board.toDto(fields: ProvidedFields) = BoardDto(
     boardId = boardId,
     name = name,
     kind = when (kind) {
+        BoardKind.INSTITUTION -> "institution"
         BoardKind.MAIN -> "main"
         BoardKind.DEPARTMENT -> "department"
         BoardKind.COLLEGE -> "college"

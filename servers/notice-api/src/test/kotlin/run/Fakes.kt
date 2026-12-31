@@ -13,7 +13,7 @@ import java.time.Instant
 class FakeHttp(val routes: MutableMap<String, FetchResult> = mutableMapOf()) : HttpFetcher {
     val requested = mutableListOf<String>()
 
-    override suspend fun get(url: String, charset: String): FetchResult {
+    override suspend fun request(url: String, charset: String, form: Map<String, String>?): FetchResult {
         requested += url
         return routes[url] ?: FetchResult.Success("<html></html>")
     }

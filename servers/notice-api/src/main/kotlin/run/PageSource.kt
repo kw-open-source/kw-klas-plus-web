@@ -24,13 +24,18 @@ interface PageSource {
 class HttpPageSource(private val http: HttpFetcher, private val pacer: Pacer) : PageSource {
     override suspend fun fetchPage(board: Board, page: Int, category: KwCategory?): List<Notice> {
         if (board.type != BoardType.WIX_SITEMAP) {
-            val html = get(board.pageUrl(page, category), board)
-            return parsing { NoticeParsers.create(board).parse(html) }
+            val form = if (board.type == BoardType.HAPPY_DORM) {
+                mapOf("cPage" to page.toString(), "rows" to "10", "bbs_locgbn" to "KW", "bbs_id" to "notice", "sType" to "", "sWord" to "")
+            } else {
+                null
+            }
+            val body = fetch(board.pageUrl(page, category), board, form)
+            return parsing { NoticeParsers.create(board).parse(body) }
         }
         val parser = WixSitemapParser(board)
-        val index = get(board.url, board)
+        val index = fetch(board.url, board)
         return parsing { parser.noticeSitemapUrls(index) }.flatMap { url ->
-            val xml = get(url, board)
+            val xml = fetch(url, board)
             parsing { parser.parse(xml) }
         }
     }
@@ -38,7 +43,7 @@ class HttpPageSource(private val http: HttpFetcher, private val pacer: Pacer) : 
     override suspend fun fetchTitle(board: Board, notice: Notice): String? {
         if (board.type != BoardType.WIX_SITEMAP) return null
         return try {
-            WixSitemapParser(board).parseTitle(get(notice.url, board))
+            WixSitemapParser(board).parseTitle(fetch(notice.url, board))
         } catch (e: FetchException) {
             null
         }
@@ -50,9 +55,9 @@ class HttpPageSource(private val http: HttpFetcher, private val pacer: Pacer) : 
         throw ParseException("파싱 실패: ${e.javaClass.simpleName} ${e.message.orEmpty()}".trim())
     }
 
-    private suspend fun get(url: String, board: Board): String {
+    private suspend fun fetch(url: String, board: Board, form: Map<String, String>? = null): String {
         pacer.betweenRequests()
-        return when (val result = http.get(url, board.charset)) {
+        return when (val result = http.request(url, board.charset, form)) {
             is FetchResult.Success -> result.body
             is FetchResult.Failure -> throw FetchException(result.status, result.message)
         }
