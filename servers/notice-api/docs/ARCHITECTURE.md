@@ -308,6 +308,7 @@ SQLite 파일 하나(`/data/notice.db`)를 WAL 모드로 씁니다. 테이블이
 - **로그와 비밀**: 로그와 Slack에는 공지 제목과 URL만 남기고 키, 토큰, webhook 주소는 남기지 않습니다. FCM 서비스 계정 키, webhook URL, DB 파일은 git에 넣지 않습니다.
 - **배포**: 메인테이너가 운영하는 국내 리전 VPS에 배포합니다. 스포츠융합과학과(`sports`)가 해외 IP를 막기 때문에 국내 IP가 필요합니다. CI/CD, 리버스 프록시, 도메인은 메인테이너가 기존 인프라에 맞춰 정하고 이 폴더는 `Dockerfile`과 실행 명세만 제공합니다([README 「배포 명세」](../README.md#배포-명세)).
 - **`sports` 연결**: 국내 VPS 첫 배포에서 연결되는지 확인합니다. 국내 클라우드 IP도 막혀 있으면 `boards.json`에서 다시 빼고, `BoardConfigTest`·`AppConfigTest`의 게시판 수 기대값을 30에서 29로 먼저 바꿉니다.
+- **`library` 인증서**: `kupis.kw.ac.kr`은 TLS 핸드셰이크에서 중간 인증서를 보내지 않습니다. JDK 21은 `com.sun.security.allowedAIALocations` 기본값이 전체 거부(deny-all)라 `-Dcom.sun.security.enableAIAcaIssuers=true`만으로는 AIA 자동 조회가 동작하지 않습니다. 대신 `kupis.kw.ac.kr` 요청 전용 HTTP 클라이언트에서 JVM 기본 `X509ExtendedTrustManager`가 인증서 경로 구성에 실패할 때만 리프 인증서의 AIA `caIssuers` URI(GlobalSign 공식 배포 경로 `secure.globalsign.com/cacert/`로 제한, 타임아웃·크기 제한·24시간 캐시 적용)로 중간 인증서를 보완한 뒤, 기본 JVM TrustStore(`cacerts`)와 호스트명 검증을 그대로 다시 수행합니다. 다른 게시판과 알림 요청은 기본 HTTP 클라이언트를 쓰고, 학교 서버가 중간 인증서를 보내도록 고쳐지면 추가 조회 없이 기본 검증으로 통과합니다.
 - **`chemng` 인증서**: 이 서버는 중간 인증서를 보내지 않지만 JDK 21 `HttpClient`(로컬, Temurin 21 JRE 컨테이너)에서는 열렸습니다. 운영 환경에서 열리지 않으면 `-Dcom.sun.security.enableAIAcaIssuers=true`를 켜거나 중간 인증서를 truststore에 넣습니다. 인증서 검증은 끄지 않습니다.
 - **문자셋**: 컨테이너 JRE를 jlink로 줄일 때는 `english`가 쓰는 `x-windows-949`가 들어 있는 `jdk.charsets` 모듈을 넣어야 합니다.
 - **롤백**: 발송을 멈추려면 `DRY_RUN=true`로 다시 시작합니다. 이전 버전으로 되돌릴 때 스키마가 바뀐 버전이면 백업한 DB도 함께 되돌립니다.

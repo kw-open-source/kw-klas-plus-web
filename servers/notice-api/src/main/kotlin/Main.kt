@@ -5,8 +5,10 @@ import api.noticeApi
 import config.AppConfig
 import db.Database
 import fetch.KtorFetcher
+import fetch.LIBRARY_HOST
 import fetch.Pacer
 import fetch.createHttpClient
+import fetch.createLibraryHttpEngine
 import io.ktor.server.cio.CIO
 import io.ktor.server.engine.embeddedServer
 import kotlinx.coroutines.delay
@@ -36,9 +38,13 @@ fun main() = runBlocking {
     val lastRun = LastRunFile(config.stateDir)
     val sender = if (config.dryRun) DryRunPushSender() else FcmPushSender.create(requireNotNull(config.credentialsPath))
     val pacer = Pacer()
+    val fetcher = KtorFetcher(
+        client = createHttpClient(),
+        hostClients = mapOf(LIBRARY_HOST to createHttpClient(createLibraryHttpEngine())),
+    )
     val runner = CollectRunner(
         config = boards,
-        pages = HttpPageSource(KtorFetcher(createHttpClient()), pacer),
+        pages = HttpPageSource(fetcher, pacer),
         db = db,
         sender = sender,
         alerter = alerter,

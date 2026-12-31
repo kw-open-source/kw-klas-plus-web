@@ -10,6 +10,7 @@ import io.ktor.client.request.header
 import io.ktor.client.statement.bodyAsBytes
 import io.ktor.http.HttpHeaders
 import io.ktor.http.Parameters
+import java.net.URI
 import java.nio.charset.Charset
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Duration
@@ -41,7 +42,10 @@ class KtorFetcher(
     private val retries: Int = 2,
     private val retryDelay: Duration = 5.seconds,
     private val sleeper: Sleeper = Sleeper.Real,
+    hostClients: Map<String, HttpClient> = emptyMap(),
 ) : HttpFetcher {
+    private val clientsByHost = hostClients.mapKeys { it.key.lowercase() }
+
     override suspend fun request(url: String, charset: String, form: Map<String, String>?): FetchResult {
         var last: FetchResult.Failure? = null
         repeat(retries + 1) { attempt ->
@@ -58,12 +62,18 @@ class KtorFetcher(
         return last!!
     }
 
+    private fun clientFor(url: String): HttpClient {
+        val host = runCatching { URI(url).host?.lowercase() }.getOrNull()
+        return host?.let(clientsByHost::get) ?: client
+    }
+
     private suspend fun attempt(url: String, charset: String, form: Map<String, String>?): FetchResult = try {
+        val targetClient = clientFor(url)
         val response = if (form == null) {
-            client.get(url) { header(HttpHeaders.UserAgent, USER_AGENT) }
+            targetClient.get(url) { header(HttpHeaders.UserAgent, USER_AGENT) }
         } else {
             val params = Parameters.build { form.forEach { (key, value) -> append(key, value) } }
-            client.submitForm(url, params) { header(HttpHeaders.UserAgent, USER_AGENT) }
+            targetClient.submitForm(url, params) { header(HttpHeaders.UserAgent, USER_AGENT) }
         }
         val status = response.status.value
         if (status in 200..299) {
